@@ -4,6 +4,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { useRef } from "react";
 import { openCollection } from "../collection/route";
+import { PLACEMENTS, cdnSrcSet, cdnUrl, useBanner } from "~/lib/banners";
 
 if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -13,6 +14,8 @@ if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, ScrollTrigger);
  */
 export default function Hoodies() {
   const root = useRef<HTMLElement>(null);
+  // editable in Shopify admin (Banner, placement "Homepage hoodies banner"); the built-in campaign photo otherwise
+  const banner = useBanner(PLACEMENTS.homeHoodies);
 
   useGSAP(
     () => {
@@ -37,13 +40,29 @@ export default function Hoodies() {
   return (
     <section ref={root} id="hoodies" className="relative h-[100svh] min-h-[560px] overflow-hidden bg-[#efefed]" aria-labelledby="hoodies-title">
       <picture>
-        <source media="(max-width: 767px)" srcSet="/campaign/hoodies-portrait-900.webp" />
+        <source
+          media="(max-width: 767px)"
+          srcSet={
+            banner
+              ? cdnSrcSet((banner.mobileImage ?? banner.image).url, [600, 900, 1200])
+              : "/campaign/hoodies-portrait-900.webp"
+          }
+          sizes="100vw"
+        />
         <img
           data-h-img
-          src="/campaign/hoodies-1800.webp"
-          srcSet="/campaign/hoodies-1000.webp 1000w, /campaign/hoodies-1800.webp 1800w, /campaign/hoodies-2560.webp 2560w"
+          src={banner ? cdnUrl(banner.image.url, 1800) : "/campaign/hoodies-1800.webp"}
+          srcSet={
+            banner
+              ? cdnSrcSet(banner.image.url, [1000, 1800, 2560])
+              : "/campaign/hoodies-1000.webp 1000w, /campaign/hoodies-1800.webp 1800w, /campaign/hoodies-2560.webp 2560w"
+          }
           sizes="100vw"
-          alt="The BLACMELO hoodies in a white studio: a model three times over, in a washed blue hoodie, seated on a burgundy leather sofa in a washed black hoodie, and leaning on the wall in a washed brown hoodie."
+          alt={
+            banner
+              ? banner.alt ?? ""
+              : "The BLACMELO hoodies in a white studio: a model three times over, in a washed blue hoodie, seated on a burgundy leather sofa in a washed black hoodie, and leaning on the wall in a washed brown hoodie."
+          }
           loading="lazy"
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
@@ -52,21 +71,22 @@ export default function Hoodies() {
 
       <div className="absolute left-[5vw] top-[13svh] text-ink md:left-[28.5vw] md:top-[21vh]">
         <p data-h-fade className="text-[10px] uppercase tracking-[0.2em] text-ink/55 md:text-[11px]">
-          Collection 02
+          {banner?.eyebrow ?? "Collection 02"}
         </p>
         <h2 id="hoodies-title" data-h-fade className="serif mt-2 text-[6vw] italic leading-none md:text-[clamp(1.2rem,1.7vw,1.9rem)]">
-          Hoodies collection
+          {banner?.heading ?? "Hoodies collection"}
         </h2>
         <a
           data-h-fade
-          href="#collection"
+          href={banner?.link ?? "#collection"}
           onClick={(e) => {
+            if (banner?.link) return;
             e.preventDefault();
             openCollection("hoodies");
           }}
           className="mt-4 inline-block border-b border-wine-dark/50 pb-1 text-[10px] uppercase tracking-[0.2em] text-wine-dark transition-colors hover:border-wine-dark md:text-[11px]"
         >
-          Discover
+          {banner?.buttonLabel ?? "Discover"}
         </a>
       </div>
     </section>

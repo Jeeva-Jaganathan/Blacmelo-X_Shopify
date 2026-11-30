@@ -16,6 +16,7 @@ import ss26Banner from '~/assets/final_banners/spring_summer.jpeg';
 import archiveBanner from '~/assets/final_banners/bl_archive.jpeg';
 import originalsBanner from '~/assets/final_banners/bl_originals.jpeg';
 import tshirtBanner from '~/assets/final_banners/tshirt banner.PNG';
+import { PLACEMENTS, cdnSrcSet, cdnUrl, useBanner } from '~/lib/banners';
 
 // Import final banners for fallback
 import fallBack1 from '~/assets/final_banners/spring_summer.jpeg';
@@ -24,6 +25,7 @@ import fallBack3 from '~/assets/final_banners/bl_originals.jpeg';
 import fallBack4 from '~/assets/final_banners/bl_archive.jpeg';
 
 const FALLBACK_BANNERS = [fallBack1, fallBack2, fallBack3, fallBack4];
+// Banners set in Shopify admin (Banner, placement "Collection page banner") win over the built-in ones
 
 const COLOR_HEX_MAP: { [key: string]: string } = {
   white: '#FFFFFF',
@@ -370,6 +372,8 @@ export function RepresentCollectionPage({
   // Count active filters
   const activeFilterCount = selectedSizes.length + selectedColours.length + selectedCategories.length + selectedCollections.length + (sortBy !== 'latest' ? 1 : 0);
 
+  const adminBanner = useBanner(PLACEMENTS.collection, collection.handle);
+
   return (
     <div className="represent-collection-page">
       {/* 1. Clean Hero Banner with Video */}
@@ -377,6 +381,27 @@ export function RepresentCollectionPage({
         <header className="represent-hero">
           {isClient && (
             (() => {
+              if (adminBanner) {
+                return (
+                  <picture style={{ display: 'contents' }}>
+                    {adminBanner.mobileImage && (
+                      <source
+                        media="(max-width: 767px)"
+                        srcSet={cdnSrcSet(adminBanner.mobileImage.url, [600, 900, 1200])}
+                        sizes="100vw"
+                      />
+                    )}
+                    <img
+                      src={cdnUrl(adminBanner.image.url, 1800)}
+                      srcSet={cdnSrcSet(adminBanner.image.url, [1000, 1800, 2560])}
+                      sizes="100vw"
+                      alt={adminBanner.alt ?? collection.title}
+                      className="represent-hero-image"
+                    />
+                  </picture>
+                );
+              }
+
               const handle = collection.handle.toLowerCase();
               let displayImage = null;
 
