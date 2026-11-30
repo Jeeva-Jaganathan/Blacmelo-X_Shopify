@@ -7,12 +7,15 @@ import Gallery, { type GalleryShot } from "./Gallery";
 import { useSmooth } from "../providers/SmoothScroll";
 import { useStore } from "../providers/Store";
 import Logo from "../art/Logo";
-import { BagIcon } from "../Nav";
+import { BagIcon, QtyStepper } from "../Nav";
+import { markViewed, recentIds } from "~/blacmelo/recent";
 import { COLLECTION_HASH, closeCollection, collectionFilter, openSignature, type CollectionFilter } from "./route";
 
 type Sort = "featured" | "low" | "high";
 const SORT_LABEL: Record<Sort, string> = { featured: "Featured", low: "Price, low to high", high: "Price, high to low" };
 const NEXT_SORT: Record<Sort, Sort> = { featured: "low", low: "high", high: "featured" };
+
+const KIND: Record<Category, string> = { tees: "T-shirt", hoodies: "Hoodie", pants: "Jeans", jackets: "Jacket" };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -122,7 +125,10 @@ export default function Collection() {
 
   const groups = useMemo(
     () =>
-      CATEGORIES.filter((c) => filter === "all" || filter === c.key).map((c, i) => ({
+      CATEGORIES.filter((c) => filter === "all" || filter === c.key)
+        // an empty category only shows as "coming next" for pants
+        .filter((c) => c.key === "pants" || catalogue.some((p) => p.category === c.key))
+        .map((c, i) => ({
         ...c,
         index: CATEGORIES.indexOf(c) + 1,
         first: i === 0,
@@ -277,7 +283,7 @@ export default function Collection() {
       </div>
 
       {/* the product page: full screen, over the collection */}
-      {panel && <ProductPage key={panel.id} piece={panel} onClose={() => setPanel(null)} />}
+      {panel && <ProductPage key={panel.id} piece={panel} onClose={() => setPanel(null)} onOpen={setPanel} />}
     </div>
   );
 }
@@ -483,10 +489,30 @@ function JacketBand() {
  * The product page: opens over the collection, full screen. Pictures on the left (the lookbook first),
  * the piece on the right: name, price, size, then Add to bag and Buy now.
  */
-function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) {
-  const { add, setBagOpen, count, stock } = useStore();
+function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => void; onOpen: (p: Piece) => void }) {
+  const { add, setBagOpen, count, stock, inBag, pieces } = useStore();
   const [size, setSize] = useState<string | null>(null);
+  const [qty, setQty] = useState(1);
   const [error, setError] = useState(false);
+  const [recent, setRecent] = useState<Piece[]>([]);
+
+  // remember this piece; show the others seen before it
+  useEffect(() => {
+    const seen = recentIds()
+      .filter((id) => id !== piece.id)
+      .map((id) => pieces.find((p) => p.id === id))
+      .filter((p): p is Piece => !!p)
+      .slice(0, 8);
+    setRecent(seen);
+    markViewed(piece.id);
+  }, [piece.id, pieces]);
+
+  // similar: same category first (in stock before sold out), then the rest of the collection
+  const similar = useMemo(() => {
+    const others = pieces.filter((p) => p.id !== piece.id);
+    const rank = (p: Piece) => (p.category === piece.category ? 0 : 2) + (p.soldOut ? 1 : 0);
+    return [...others].sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  }, [pieces, piece.id, piece.category]);
   // every photo of the product in Shopify; the designer's pictures only if Shopify has none
   const views: GalleryShot[] = piece.media?.length
     ? piece.media.map((g) => ({ src: g.src, srcSet: g.srcSet, photo: true, alt: g.alt }))
@@ -498,12 +524,16 @@ function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) 
         ];
   const chosen = size ? stock(piece.id, size) : null;
   const soldOut = !!piece.soldOut;
+  // how many more of the chosen size can go in the bag (null = unknown, no cap)
+  const left = chosen?.max != null && chosen.variantId ? Math.max(0, chosen.max - inBag(chosen.variantId)) : null;
+  const atMax = left !== null && qty >= left;
 
   const buy = (then?: () => void) => {
     if (soldOut) return;
     if (!size) return setError(true);
-    if (!chosen?.available) return;
-    add(piece, size);
+    if (!chosen?.available || left === 0) return;
+    add(piece, size, left !== null ? Math.min(qty, left) : qty);
+    setQty(1);
     then?.();
   };
 
@@ -537,7 +567,7 @@ function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) 
         <div className="px-[5vw] pb-16 pt-8 md:px-[3.5vw] md:pt-12">
           <div className="md:sticky md:top-[calc(72px+3rem)]">
             <p className="text-[11px] uppercase tracking-[0.2em] text-bone/45">
-              {piece.category === "tees" ? "T-shirt" : piece.category === "hoodies" ? "Hoodie" : "Jeans"} · Drop 001
+              {KIND[piece.category]} · Drop 001
             </p>
             <h1 className="serif mt-3 text-[clamp(2.4rem,4vw,3.8rem)] italic leading-[0.95]">{piece.name}</h1>
             <p className="mt-4 text-[18px] tabular-nums">
@@ -571,6 +601,7 @@ function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) 
                     aria-label={available ? `Size ${s}` : `Size ${s}, sold out`}
                     onClick={() => {
                       setSize(s);
+                      setQty(1);
                       setError(false);
                     }}
                     className={`border-b border-r border-bone/20 py-3.5 text-[13px] transition-colors duration-300 disabled:cursor-not-allowed disabled:text-bone/25 disabled:line-through ${
@@ -585,6 +616,24 @@ function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) 
             <p role="alert" className={`mt-2 text-[12px] ${error ? "text-bone/70" : chosen?.low ? "text-[#e0a46a]" : "invisible"}`}>
               {error ? "Choose a size first." : chosen?.low ? `Only ${chosen.low} left in ${size}` : "\u00a0"}
             </p>
+
+            {!soldOut && (
+              <div className="mb-4 flex items-center gap-4">
+                <span className="text-[12px] uppercase tracking-[0.16em] text-bone/60">Quantity</span>
+                <QtyStepper
+                  value={qty}
+                  min={1}
+                  label={piece.name}
+                  atMax={atMax}
+                  onChange={(n) => setQty(Math.max(1, left !== null ? Math.min(n, Math.max(1, left)) : n))}
+                />
+                {size && left === 0 ? (
+                  <span className="text-[12px] text-[#e0a46a]">All {chosen?.max} are in your bag</span>
+                ) : atMax ? (
+                  <span className="text-[12px] text-[#e0a46a]">Maximum stock available</span>
+                ) : null}
+              </div>
+            )}
 
             <div className="mt-3 grid gap-2">
               {soldOut ? (
@@ -617,6 +666,50 @@ function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) 
         </div>
       </div>
 
+      {recent.length > 0 && <Row title="Recently viewed" pieces={recent} onOpen={onOpen} />}
+      {similar.length > 0 && <Row title="Explore similar" pieces={similar} onOpen={onOpen} />}
+
     </div>
+  );
+}
+
+/** A row of pieces under the product: swipe on phones, a grid of four on desktop */
+function Row({ title, pieces, onOpen }: { title: string; pieces: Piece[]; onOpen: (p: Piece) => void }) {
+  return (
+    <section aria-label={title} className="border-t border-bone/10 px-[5vw] py-12 md:px-[4vw] md:py-16">
+      <h2 className="serif text-[clamp(1.6rem,2.6vw,2.6rem)] italic leading-none">{title}</h2>
+      <ul className="no-scrollbar -mx-[5vw] mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[5vw] md:mx-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0">
+        {pieces.map((p) => {
+          const img = p.media?.[0];
+          return (
+            <li key={p.id} className="w-[44vw] shrink-0 snap-start md:w-auto">
+              <button onClick={() => onOpen(p)} className="group block w-full text-left">
+                <span className="relative block aspect-[3/4] overflow-hidden bg-ash">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={img?.src ?? p.tight}
+                    srcSet={img?.srcSet}
+                    sizes="(min-width: 768px) 22vw, 44vw"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className={`absolute inset-0 h-full w-full transition-transform duration-700 ease-[var(--ease-luxe)] group-hover:scale-[1.04] ${
+                      img || p.cover ? "object-cover" : "m-auto max-h-[80%] w-[78%] object-contain"
+                    }`}
+                  />
+                  {p.soldOut && (
+                    <span className="absolute right-2 top-2 bg-ink/80 px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-bone">Sold out</span>
+                  )}
+                </span>
+                <span className="mt-3 flex items-start justify-between gap-3 text-[13px]">
+                  <span className="truncate">{p.name}</span>
+                  <span className="shrink-0 tabular-nums text-bone/70">{formatPrice(p.price)}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

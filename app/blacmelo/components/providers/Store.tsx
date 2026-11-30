@@ -3,7 +3,7 @@ import { useFetcher, useRouteLoaderData } from "react-router";
 import { CartForm } from "@shopify/hydrogen";
 import type { Product } from "~/blacmelo/data/products";
 import { catalogue, type Piece } from "~/blacmelo/data/catalogue";
-import { liveCatalogue, pieceIdForHandle, stockFor, variantFor, type ShopData, type SizeStock } from "~/blacmelo/shopify";
+import { liveCatalogue, pieceIdForHandle, quantityOf, sized, stockFor, variantFor, type ShopData, type SizeStock } from "~/blacmelo/shopify";
 
 /**
  * The bag, backed by the real Shopify cart. Components keep the designer's interface
@@ -12,6 +12,7 @@ import { liveCatalogue, pieceIdForHandle, stockFor, variantFor, type ShopData, t
 export type BagItem = {
   key: string;
   id: string;
+  variantId: string;
   name: string;
   colour: string;
   image: string;
@@ -24,8 +25,15 @@ type Store = {
   items: BagItem[];
   count: number;
   subtotal: number;
-  add: (p: Product, size: string) => void;
+  /** add qty (default 1) of a size; capped at the stock left */
+  add: (p: Product, size: string, qty?: number) => void;
   remove: (key: string) => void;
+  /** change a bag line's quantity; capped at the stock left */
+  setQty: (key: string, qty: number) => void;
+  /** most units of a variant a customer can have in total, or null when unknown */
+  maxFor: (variantId: string) => number | null;
+  /** units of a variant already in the bag */
+  inBag: (variantId: string) => number;
   bagOpen: boolean;
   setBagOpen: (v: boolean) => void;
   toast: string | null;
@@ -52,14 +60,15 @@ function toItems(cart: any): BagItem[] {
     const m = l.merchandise ?? {};
     const handle = m.product?.handle ?? "";
     const piece = catalogue.find((p) => p.id === pieceIdForHandle(handle));
-    // designer cut-out when we have one, else the cart line's Shopify photo
     const size = m.selectedOptions?.find((o: any) => o.name.toLowerCase() === "size")?.value ?? m.title ?? "";
     return {
       key: l.id,
       id: piece?.id ?? handle,
+      variantId: m.id ?? "",
       name: piece?.name ?? m.product?.title ?? "",
       colour: piece?.colour ?? "",
-      image: piece?.tight ?? (m.image?.url ? `${m.image.url}${m.image.url.includes("?") ? "&" : "?"}width=300` : ""),
+      // the Shopify photo of the variant (falls back to the product's first photo)
+      image: m.image?.url ? sized(m.image.url, 300) : (piece?.media?.[0]?.src ?? piece?.tight ?? ""),
       size,
       price: Number(l.cost?.amountPerQuantity?.amount ?? m.price?.amount ?? 0),
       qty: l.quantity,
@@ -99,20 +108,70 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
     timer.current = setTimeout(() => setToast(null), 3200);
   }, []);
 
+  const items = useMemo(() => toItems(cart), [cart]);
+  const inBag = useCallback(
+    (variantId: string) => items.filter((i) => i.variantId === variantId).reduce((n, i) => n + i.qty, 0),
+    [items]
+  );
+  const maxFor = useCallback((variantId: string) => quantityOf(shop, variantId), [shop]);
+
   const add = useCallback(
-    (p: Product, size: string) => {
+    (p: Product, size: string, qty = 1) => {
       const v = variantFor(shop, p.id, size);
       if (!v) return say(`${p.name} isn't available to order yet`);
       if (!v.available) return say(`${p.name}, size ${size} is sold out`);
-      fetcher.submit(cartInput(CartForm.ACTIONS.LinesAdd, { lines: [{ merchandiseId: v.variantId, quantity: 1 }] }), {
+      const max = quantityOf(shop, v.variantId);
+      const have = inBag(v.variantId);
+      let n = Math.max(1, Math.floor(qty));
+      if (max !== null && have + n > max) {
+        n = max - have;
+        if (n <= 0) {
+          setBagOpen(true);
+          return say(`Maximum stock available: all ${max} are already in your bag`);
+        }
+      }
+      fetcher.submit(cartInput(CartForm.ACTIONS.LinesAdd, { lines: [{ merchandiseId: v.variantId, quantity: n }] }), {
         method: "POST",
         action: "/cart",
       });
-      say(`${p.name}, size ${size} added to your bag`);
+      say(
+        max !== null && n < qty
+          ? `Maximum stock available: added ${n} of ${p.name}, size ${size}`
+          : `${p.name}, size ${size}${n > 1 ? ` ×${n}` : ""} added to your bag`
+      );
       // take them straight to the bag
       setBagOpen(true);
     },
-    [shop, fetcher, say]
+    [shop, fetcher, say, inBag]
+  );
+
+  const setQty = useCallback(
+    (key: string, qty: number) => {
+      const line = items.find((i) => i.key === key);
+      if (!line) return;
+      const max = quantityOf(shop, line.variantId);
+      let n = Math.max(0, Math.floor(qty));
+      if (max !== null && n > max) {
+        n = max;
+        say(`Maximum stock available: ${max}`);
+      }
+      if (n === line.qty) return;
+      setCart((c: any) =>
+        c
+          ? {
+              ...c,
+              lines: {
+                ...c.lines,
+                nodes: c.lines.nodes
+                  .map((l: any) => (l.id === key ? { ...l, quantity: n } : l))
+                  .filter((l: any) => l.quantity > 0),
+              },
+            }
+          : c
+      );
+      fetcher.submit(cartInput(CartForm.ACTIONS.LinesUpdate, { lines: [{ id: key, quantity: n }] }), { method: "POST", action: "/cart" });
+    },
+    [items, shop, fetcher, say]
   );
 
   const remove = useCallback(
@@ -125,7 +184,6 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
     [fetcher]
   );
 
-  const items = useMemo(() => toItems(cart), [cart]);
   const pieces = useMemo(() => liveCatalogue(shop), [shop]);
   const stock = useCallback((pieceId: string, size: string) => stockFor(shop, pieceId, size), [shop]);
 
@@ -136,6 +194,9 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
       subtotal: items.reduce((n, i) => n + i.qty * i.price, 0),
       add,
       remove,
+      setQty,
+      maxFor,
+      inBag,
       bagOpen,
       setBagOpen,
       toast,
@@ -145,7 +206,7 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
       pieces,
       stock,
     }),
-    [items, add, remove, bagOpen, toast, cart, fetcher.state, shop, pieces, stock]
+    [items, add, remove, setQty, maxFor, inBag, bagOpen, toast, cart, fetcher.state, shop, pieces, stock]
   );
 
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;

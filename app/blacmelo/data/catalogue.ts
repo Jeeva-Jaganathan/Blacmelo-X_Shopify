@@ -6,7 +6,7 @@
 import { type Product } from "./products";
 import { hoodies } from "./hoodies";
 
-export type Category = "tees" | "hoodies" | "pants";
+export type Category = "tees" | "hoodies" | "pants" | "jackets";
 
 export type Piece = Product & {
   category: Category;
@@ -30,6 +30,7 @@ export const CATEGORIES: { key: Category; label: string; plural: string }[] = [
   { key: "tees", label: "T-shirts", plural: "T-shirts" },
   { key: "hoodies", label: "Hoodies", plural: "Hoodies" },
   { key: "pants", label: "Pants", plural: "Pants" },
+  { key: "jackets", label: "Jackets", plural: "Jackets" },
 ];
 
 /** one picture in a piece's gallery: a photograph (fills the frame) or a cut-out (sits on ash) */

@@ -4,7 +4,7 @@
  */
 export const COLLECTION_HASH = "#collection";
 
-export type CollectionFilter = "all" | "tees" | "hoodies" | "pants";
+export type CollectionFilter = "all" | "tees" | "hoodies" | "pants" | "jackets";
 let filter: CollectionFilter = "all";
 /** the category the collection should open on */
 export const collectionFilter = () => filter;

@@ -56,6 +56,8 @@ export type ShopProduct = {
   available: boolean;
   sizes: ShopSize[];
   images: ShopImage[];
+  /** units left per variant id (only when the storefront can read inventory) */
+  qty: Record<string, number>;
 };
 export type ShopData = Record<string, ShopProduct>; // keyed by handle
 
@@ -136,10 +138,8 @@ export function toShopData(nodes: any[], qty = new Map<string, number>()): ShopD
       if (!prev) {
         seen.set(size, { size, variantId: v.id, available: !!v.availableForSale, quantity: q });
       } else {
-        // several variants per size (e.g. gender): sell the first one in stock, count them all
-        const quantity = prev.quantity === null || q === null ? null : prev.quantity + q;
-        const pick = !prev.available && v.availableForSale ? v.id : prev.variantId;
-        seen.set(size, { size, variantId: pick, available: prev.available || !!v.availableForSale, quantity });
+        // several variants per size (e.g. gender): sell the first one in stock
+        if (!prev.available && v.availableForSale) seen.set(size, { size, variantId: v.id, available: true, quantity: q });
       }
     }
     const sizes = [...seen.values()].sort((a, b) => sizeRank(a.size) - sizeRank(b.size));
@@ -157,6 +157,7 @@ export function toShopData(nodes: any[], qty = new Map<string, number>()): ShopD
       available: !!n.availableForSale,
       sizes,
       images: (n.images?.nodes ?? []).map((i: any) => ({ url: i.url, alt: i.altText ?? null, width: i.width ?? null, height: i.height ?? null })),
+      qty: Object.fromEntries((n.variants?.nodes ?? []).filter((v: any) => qty.has(v.id)).map((v: any) => [v.id, qty.get(v.id)!])),
     };
   }
   return out;
@@ -199,7 +200,7 @@ export function applyShopData(shop: ShopData) {
 
 const categoryFor = (s: ShopProduct): Category | null => {
   const text = `${s.title} ${s.handle} ${s.tags.join(" ")}`.toLowerCase();
-  if (/jacket/.test(text)) return null; // the jacket has its own room
+  if (/jacket|coat|blazer/.test(text)) return "jackets";
   if (/jean|pant|trouser|short|cargo|jogger/.test(text)) return "pants";
   if (/hoodie|sweat/.test(text)) return "hoodies";
   return "tees";
@@ -241,7 +242,8 @@ function pieceFromShop(s: ShopProduct): Piece | null {
 export function liveCatalogue(shop: ShopData): Piece[] {
   const handles = Object.keys(shop);
   if (!handles.length) return catalogue;
-  const known = new Set(Object.values(HANDLES));
+  // handles the designer catalogue already shows (the jacket isn't one: it's added from Shopify)
+  const known = new Set(catalogue.map((p) => handleFor(p.id)));
   const designer = catalogue.filter((p) => shop[handleFor(p.id)]);
   const extra = handles
     .filter((h) => !known.has(h))
@@ -254,11 +256,17 @@ export function variantFor(shop: ShopData, pieceId: string, size: string) {
   return shop[handleFor(pieceId)]?.sizes.find((s) => s.size === size);
 }
 
-export type SizeStock = { available: boolean; low: number | null };
+/** units left of one variant, or null when unknown */
+export function quantityOf(shop: ShopData, variantId: string): number | null {
+  for (const p of Object.values(shop)) if (variantId in p.qty) return p.qty[variantId];
+  return null;
+}
+
+export type SizeStock = { available: boolean; low: number | null; max: number | null; variantId: string | null };
 /** Stock for one size of a piece. Unknown pieces/sizes count as available (the cart re-checks). */
 export function stockFor(shop: ShopData, pieceId: string, size: string): SizeStock {
   const v = variantFor(shop, pieceId, size);
-  if (!v) return { available: !Object.keys(shop).length, low: null };
+  if (!v) return { available: !Object.keys(shop).length, low: null, max: null, variantId: null };
   const low = v.available && v.quantity !== null && v.quantity > 0 && v.quantity <= LOW_STOCK ? v.quantity : null;
-  return { available: v.available, low };
+  return { available: v.available, low, max: v.quantity, variantId: v.variantId };
 }
