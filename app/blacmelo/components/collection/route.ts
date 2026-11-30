@@ -4,7 +4,7 @@
  */
 export const COLLECTION_HASH = "#collection";
 
-export type CollectionFilter = "all" | "tees" | "hoodies" | "pants";
+export type CollectionFilter = "all" | "tees" | "hoodies" | "pants" | "jackets";
 let filter: CollectionFilter = "all";
 /** the category the collection should open on */
 export const collectionFilter = () => filter;
@@ -15,6 +15,23 @@ export function openCollection(f: CollectionFilter = "all") {
   if (location.hash === COLLECTION_HASH) return;
   history.pushState({ bmCollection: true }, "", COLLECTION_HASH);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+/**
+ * Open one product's page straight from the homepage. The product page sits on top of the
+ * collection, so this opens the collection (for the address and the back button) with the
+ * product already showing; closing the product goes back to where they were.
+ */
+let pendingProduct: string | null = null;
+export const takePendingProduct = () => {
+  const id = pendingProduct;
+  pendingProduct = null;
+  return id;
+};
+export function openProduct(id: string) {
+  pendingProduct = id;
+  window.dispatchEvent(new CustomEvent("bm:open-product", { detail: id }));
+  openCollection("all");
 }
 
 export function closeCollection() {

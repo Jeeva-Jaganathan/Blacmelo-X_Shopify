@@ -2,16 +2,21 @@
 import gsap from "gsap";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatPrice } from "~/blacmelo/data/products";
-import { CATEGORIES, catalogue, type Category, type Piece } from "~/blacmelo/data/catalogue";
+import { CATEGORIES, type Category, type Piece } from "~/blacmelo/data/catalogue";
+import Gallery, { type GalleryShot } from "./Gallery";
 import { useSmooth } from "../providers/SmoothScroll";
 import { useStore } from "../providers/Store";
 import Logo from "../art/Logo";
-import { BagIcon } from "../Nav";
-import { COLLECTION_HASH, closeCollection, collectionFilter, openSignature, type CollectionFilter } from "./route";
+import { BagIcon, QtyStepper } from "../Nav";
+import { markViewed, recentIds } from "~/blacmelo/recent";
+import { COLLECTION_HASH, closeCollection, collectionFilter, openSignature, takePendingProduct, type CollectionFilter } from "./route";
+import { handleFor } from "~/blacmelo/shopify";
 
 type Sort = "featured" | "low" | "high";
 const SORT_LABEL: Record<Sort, string> = { featured: "Featured", low: "Price, low to high", high: "Price, high to low" };
 const NEXT_SORT: Record<Sort, Sort> = { featured: "low", low: "high", high: "featured" };
+
+const KIND: Record<Category, string> = { tees: "T-shirt", hoodies: "Hoodie", pants: "Jeans", jackets: "Jacket" };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -27,10 +32,14 @@ export default function Collection() {
   const [sort, setSort] = useState<Sort>("featured");
   const [large, setLarge] = useState(false);
   const [panel, setPanel] = useState<Piece | null>(null);
+  // the product was opened straight from the homepage: closing it goes back there, not to the grid
+  const [direct, setDirect] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const { stop, start } = useSmooth();
-  const { count, setBagOpen } = useStore();
+  const { count, setBagOpen, pieces: catalogue } = useStore();
+  const catalogueRef = useRef(catalogue);
+  catalogueRef.current = catalogue;
 
   // follow the address, and the category asked for
   useEffect(() => {
@@ -43,6 +52,16 @@ export default function Collection() {
       }
     };
     const onFilter = (e: Event) => setFilter((e as CustomEvent<CollectionFilter>).detail);
+    const onProduct = () => {
+      const id = takePendingProduct();
+      if (!id) return;
+      const h = handleFor(id);
+      const piece = catalogueRef.current.find((p) => p.id === id) ?? catalogueRef.current.find((p) => handleFor(p.id) === h);
+      if (!piece) return;
+      setPanel(piece);
+      setDirect(true);
+    };
+    window.addEventListener("bm:open-product", onProduct);
     sync();
     window.addEventListener("hashchange", sync);
     window.addEventListener("popstate", sync);
@@ -51,6 +70,7 @@ export default function Collection() {
       window.removeEventListener("hashchange", sync);
       window.removeEventListener("popstate", sync);
       window.removeEventListener("bm:collection-filter", onFilter);
+      window.removeEventListener("bm:open-product", onProduct);
     };
   }, []);
 
@@ -80,6 +100,7 @@ export default function Collection() {
   useEffect(() => {
     if (route || !mounted || !root.current) return;
     setPanel(null);
+    setDirect(false);
     const done = () => {
       setMounted(false);
       if (location.hash !== "#signature") start();
@@ -104,10 +125,10 @@ export default function Collection() {
   const onKey = useCallback(
     (e: KeyboardEvent) => {
       if (!route || e.key !== "Escape") return;
-      if (panel) setPanel(null);
+      if (panel && !direct) setPanel(null);
       else closeCollection();
     },
-    [route, panel]
+    [route, panel, direct]
   );
   useEffect(() => {
     window.addEventListener("keydown", onKey);
@@ -121,20 +142,23 @@ export default function Collection() {
 
   const groups = useMemo(
     () =>
-      CATEGORIES.filter((c) => filter === "all" || filter === c.key).map((c, i) => ({
+      CATEGORIES.filter((c) => filter === "all" || filter === c.key)
+        // an empty category only shows as "coming next" for pants
+        .filter((c) => c.key === "pants" || catalogue.some((p) => p.category === c.key))
+        .map((c, i) => ({
         ...c,
         index: CATEGORIES.indexOf(c) + 1,
         first: i === 0,
         pieces: sorted(catalogue.filter((p) => p.category === c.key)),
       })),
-    [filter, sorted]
+    [filter, sorted, catalogue]
   );
 
   const counts = useMemo(() => {
     const m: Record<string, number> = { all: catalogue.length };
     for (const c of CATEGORIES) m[c.key] = catalogue.filter((p) => p.category === c.key).length;
     return m;
-  }, []);
+  }, [catalogue]);
 
   const pick = (f: CollectionFilter) => {
     setFilter(f);
@@ -271,12 +295,19 @@ export default function Collection() {
         {filter === "all" && <JacketBand />}
 
         <p className="mt-16 px-[5vw] text-center text-[12px] text-bone/45 md:px-[4vw]">
-          Showing {total} {total === 1 ? "piece" : "pieces"} · Free shipping above ₹2,000 · Free size swaps
+          Showing {total} {total === 1 ? "piece" : "pieces"} · Free size swaps
         </p>
       </div>
 
       {/* the product page: full screen, over the collection */}
-      {panel && <ProductPage key={panel.id} piece={panel} onClose={() => setPanel(null)} />}
+      {panel && (
+        <ProductPage
+          key={panel.id}
+          piece={panel}
+          onClose={() => (direct ? closeCollection() : setPanel(null))}
+          onOpen={setPanel}
+        />
+      )}
     </div>
   );
 }
@@ -295,27 +326,37 @@ function GridIcon({ on, cells, onClick, label }: { on: boolean; cells: 1 | 4; on
 
 /** One piece: ash ground, the cut-out centred; hover shows the back (or the photograph) and the sizes */
 function Card({ piece, n, large, onOpen }: { piece: Piece; n: number; large: boolean; onOpen: () => void }) {
-  const { add } = useStore();
-  const photo = piece.hover?.kind === "photo";
+  const { add, stock } = useStore();
+  // Shopify photos when the product has them: the first, and the second on hover
+  const shop = piece.media?.length ? piece.media : null;
+  const main = shop ? shop[0].src : piece.tight;
+  const cover = shop ? true : piece.cover;
+  const hover = shop ? (shop[1] ? { src: shop[1].src, kind: "photo" as const } : undefined) : piece.hover;
+  const photo = hover?.kind === "photo";
   return (
     <li data-card className="group relative border-b border-r border-bone/10 bg-ink">
       <div className="relative aspect-[3/4] overflow-hidden bg-ash">
         <button onClick={onOpen} className="absolute inset-0 block h-full w-full" aria-label={`${piece.name}, ${formatPrice(piece.price)}. View details`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={piece.tight}
+            src={main}
+            srcSet={shop?.[0].srcSet}
+            sizes={large ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"}
             alt=""
             loading="lazy"
+            decoding="async"
             className={`absolute transition-[opacity,transform] duration-700 ease-[var(--ease-luxe)] ${
-              piece.cover
+              cover
                 ? "inset-0 h-full w-full object-cover"
                 : `left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 object-contain ${large ? "w-[66%]" : "w-[78%]"} ${piece.category === "hoodies" ? "max-h-[78%]" : "max-h-[80%]"}`
-            } ${piece.hover?.kind === "zoom" ? "duration-[1200ms] md:group-hover:scale-[1.45]" : piece.hover ? "md:group-hover:opacity-0" : "md:group-hover:scale-[1.04]"}`}
+            } ${hover?.kind === "zoom" ? "duration-[1200ms] md:group-hover:scale-[1.45]" : hover ? "md:group-hover:opacity-0" : "md:group-hover:scale-[1.04]"}`}
           />
-          {piece.hover && piece.hover.kind !== "zoom" && (
+          {hover && hover.kind !== "zoom" && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
-              src={piece.hover.src}
+              src={hover.src}
+              srcSet={shop?.[1]?.srcSet}
+              sizes={large ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"}
               alt=""
               loading="lazy"
               className={`pointer-events-none absolute opacity-0 transition-[opacity,transform] duration-700 ease-[var(--ease-luxe)] md:group-hover:opacity-100 ${
@@ -327,24 +368,33 @@ function Card({ piece, n, large, onOpen }: { piece: Piece; n: number; large: boo
           )}
         </button>
 
-        <span className={`pointer-events-none absolute left-3 top-3 text-[11px] tabular-nums transition-colors duration-500 md:left-4 md:top-4 md:group-hover:text-bone/0 ${piece.cover ? "text-bone/70" : "text-ink/60"}`}>
+        <span className={`pointer-events-none absolute left-3 top-3 text-[11px] tabular-nums transition-colors duration-500 md:left-4 md:top-4 md:group-hover:text-bone/0 ${cover ? "text-bone/70" : "text-ink/60"}`}>
           {pad(n)}
         </span>
+        {piece.soldOut && (
+          <span className="pointer-events-none absolute right-3 top-3 bg-ink/80 px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-bone md:right-4 md:top-4">
+            Sold out
+          </span>
+        )}
 
         {/* quick add */}
-        <div className="absolute inset-x-0 bottom-0 hidden translate-y-full transition-transform duration-500 ease-[var(--ease-luxe)] md:block md:group-hover:translate-y-0 md:group-focus-within:translate-y-0">
+        <div className={`absolute inset-x-0 bottom-0 hidden translate-y-full ${piece.soldOut ? "!hidden" : ""} transition-transform duration-500 ease-[var(--ease-luxe)] md:block md:group-hover:translate-y-0 md:group-focus-within:translate-y-0`}>
           <div className="flex items-stretch bg-ink/90 text-[12px] text-bone backdrop-blur-sm">
             <span className="flex items-center px-4 text-bone/55">Add</span>
-            {piece.sizes.map((s) => (
-              <button
-                key={s}
-                onClick={() => add(piece, s)}
-                className="flex-1 py-3.5 transition-colors duration-300 hover:bg-wine"
-                aria-label={`Add ${piece.name} in ${s} to bag`}
-              >
-                {s}
-              </button>
-            ))}
+            {piece.sizes.map((s) => {
+              const { available } = stock(piece.id, s);
+              return (
+                <button
+                  key={s}
+                  onClick={() => add(piece, s)}
+                  disabled={!available}
+                  className="flex-1 py-3.5 transition-colors duration-300 hover:bg-wine disabled:cursor-not-allowed disabled:text-bone/30 disabled:line-through disabled:hover:bg-transparent"
+                  aria-label={available ? `Add ${piece.name} in ${s} to bag` : `${piece.name} in ${s}, sold out`}
+                >
+                  {s}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -355,13 +405,16 @@ function Card({ piece, n, large, onOpen }: { piece: Piece; n: number; large: boo
             <span className="block truncate text-[13px] md:text-[14px]">{piece.name}</span>
             <span className="mt-1 block truncate text-[12px] text-bone/50">{piece.note}</span>
           </span>
-          <span className="shrink-0 text-[13px] tabular-nums md:text-[14px]">{formatPrice(piece.price)}</span>
+          <span className="shrink-0 text-right text-[13px] tabular-nums md:text-[14px]">
+            {piece.compareAt ? <s className="mr-2 text-bone/40">{formatPrice(piece.compareAt)}</s> : null}
+            {formatPrice(piece.price)}
+          </span>
         </button>
         <button
           onClick={onOpen}
           className="mt-3 border-b border-bone/40 pb-0.5 text-[11px] uppercase tracking-[0.18em] text-bone/85 transition-colors duration-300 hover:border-bone hover:text-bone"
         >
-          Buy now
+          {piece.soldOut ? "Sold out" : "Buy now"}
         </button>
       </div>
     </li>
@@ -460,20 +513,51 @@ function JacketBand() {
  * The product page: opens over the collection, full screen. Pictures on the left (the lookbook first),
  * the piece on the right: name, price, size, then Add to bag and Buy now.
  */
-function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) {
-  const { add, setBagOpen, count } = useStore();
+function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => void; onOpen: (p: Piece) => void }) {
+  const { add, setBagOpen, count, stock, inBag, pieces } = useStore();
   const [size, setSize] = useState<string | null>(null);
+  const [qty, setQty] = useState(1);
   const [error, setError] = useState(false);
-  const views: { src: string; srcSet?: string; photo: boolean }[] = piece.gallery
-    ? piece.gallery.map((g) => ({ src: g.src, srcSet: g.srcSet, photo: !g.cutout }))
-    : [
-        { src: piece.tight, photo: !!piece.cover },
-        ...(piece.hover && piece.hover.kind !== "zoom" ? [{ src: piece.hover.src, photo: piece.hover.kind === "photo" }] : []),
-      ];
+  const [recent, setRecent] = useState<Piece[]>([]);
+
+  // remember this piece; show the others seen before it
+  useEffect(() => {
+    const seen = recentIds()
+      .filter((id) => id !== piece.id)
+      .map((id) => pieces.find((p) => p.id === id))
+      .filter((p): p is Piece => !!p)
+      .slice(0, 8);
+    setRecent(seen);
+    markViewed(piece.id);
+  }, [piece.id, pieces]);
+
+  // similar: same category first (in stock before sold out), then the rest of the collection
+  const similar = useMemo(() => {
+    const others = pieces.filter((p) => p.id !== piece.id);
+    const rank = (p: Piece) => (p.category === piece.category ? 0 : 2) + (p.soldOut ? 1 : 0);
+    return [...others].sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  }, [pieces, piece.id, piece.category]);
+  // every photo of the product in Shopify; the designer's pictures only if Shopify has none
+  const views: GalleryShot[] = piece.media?.length
+    ? piece.media.map((g) => ({ src: g.src, srcSet: g.srcSet, photo: true, alt: g.alt }))
+    : piece.gallery
+      ? piece.gallery.map((g) => ({ src: g.src, srcSet: g.srcSet, photo: !g.cutout }))
+      : [
+          { src: piece.tight, photo: !!piece.cover },
+          ...(piece.hover && piece.hover.kind !== "zoom" ? [{ src: piece.hover.src, photo: piece.hover.kind === "photo" }] : []),
+        ];
+  const chosen = size ? stock(piece.id, size) : null;
+  const soldOut = !!piece.soldOut;
+  // how many more of the chosen size can go in the bag (null = unknown, no cap)
+  const left = chosen?.max != null && chosen.variantId ? Math.max(0, chosen.max - inBag(chosen.variantId)) : null;
+  const atMax = left !== null && qty >= left;
 
   const buy = (then?: () => void) => {
+    if (soldOut) return;
     if (!size) return setError(true);
-    add(piece, size);
+    if (!chosen?.available || left === 0) return;
+    add(piece, size, left !== null ? Math.min(qty, left) : qty);
+    setQty(1);
     then?.();
   };
 
@@ -499,48 +583,27 @@ function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) 
         </button>
       </header>
 
-      <div className="md:grid md:grid-cols-[1.35fr_1fr]">
-        {/* pictures: a swipeable row on phones, a column of large pictures on desktop */}
-        <div>
-          <div className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto md:grid md:grid-cols-2 md:gap-px md:overflow-visible md:bg-bone/10">
-            {views.map((x, i) => (
-              <div
-                key={x.src}
-                className={`relative aspect-[3/4] w-full shrink-0 snap-center overflow-hidden bg-ash ${i === 0 && views.length % 2 === 1 ? "md:col-span-2 md:aspect-[4/5]" : ""}`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={x.src}
-                  srcSet={x.srcSet}
-                  sizes="(min-width: 768px) 30vw, 100vw"
-                  alt={`${piece.name}, picture ${i + 1} of ${views.length}`}
-                  loading={i < 2 ? "eager" : "lazy"}
-                  className={x.photo ? "absolute inset-0 h-full w-full object-cover" : "absolute inset-0 m-auto max-h-[80%] w-[78%] object-contain"}
-                />
-              </div>
-            ))}
-          </div>
-          {views.length > 1 && (
-            <p className="px-[5vw] pt-3 text-[11px] tabular-nums text-bone/45 md:hidden">
-              Swipe for more · {views.length} pictures
-            </p>
-          )}
-        </div>
+      <div className="md:grid md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        {/* pictures: swipe on phones; thumbnails, arrows and full screen on desktop */}
+        <Gallery key={piece.id} shots={views} name={piece.name} />
 
         {/* the piece */}
         <div className="px-[5vw] pb-16 pt-8 md:px-[3.5vw] md:pt-12">
           <div className="md:sticky md:top-[calc(72px+3rem)]">
             <p className="text-[11px] uppercase tracking-[0.2em] text-bone/45">
-              {piece.category === "tees" ? "T-shirt" : piece.category === "hoodies" ? "Hoodie" : "Pants"} · Drop 001
+              {KIND[piece.category]} · Drop 001
             </p>
             <h1 className="serif mt-3 text-[clamp(2.4rem,4vw,3.8rem)] italic leading-[0.95]">{piece.name}</h1>
-            <p className="mt-4 text-[18px] tabular-nums">{formatPrice(piece.price)}</p>
-            <p className="mt-1 text-[12px] text-bone/45">Founders&apos; price</p>
+            <p className="mt-4 text-[18px] tabular-nums">
+              {piece.compareAt ? <s className="mr-3 text-bone/40">{formatPrice(piece.compareAt)}</s> : null}
+              {formatPrice(piece.price)}
+            </p>
+            <p className="mt-1 text-[12px] text-bone/45">{soldOut ? "Sold out" : "Founders\u2019 price"}</p>
 
             <p className="mt-8 max-w-[44ch] text-[14px] leading-relaxed text-bone/70">{piece.description}</p>
-            <p className="mt-3 text-[12px] text-bone/50">
-              {piece.colour} · {piece.details.join(" · ")}
-            </p>
+            {(piece.colour || piece.details.length > 0) && (
+              <p className="mt-3 text-[12px] text-bone/50">{[piece.colour, ...piece.details].filter(Boolean).join(" · ")}</p>
+            )}
 
             <div className="mt-8 flex items-baseline justify-between text-[12px] uppercase tracking-[0.16em]">
               <span className="text-bone/60">Size</span>
@@ -552,49 +615,132 @@ function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) 
               role="group"
               aria-label="Size"
             >
-              {piece.sizes.map((s) => (
-                <button
-                  key={s}
-                  aria-pressed={size === s}
-                  onClick={() => {
-                    setSize(s);
-                    setError(false);
-                  }}
-                  className={`border-b border-r border-bone/20 py-3.5 text-[13px] transition-colors duration-300 ${
-                    size === s ? "bg-bone text-ink" : "hover:bg-bone/10"
-                  }`}
-                >
-                  {s}
-                </button>
-              ))}
+              {piece.sizes.map((s) => {
+                const { available } = stock(piece.id, s);
+                return (
+                  <button
+                    key={s}
+                    aria-pressed={size === s}
+                    disabled={!available}
+                    aria-label={available ? `Size ${s}` : `Size ${s}, sold out`}
+                    onClick={() => {
+                      setSize(s);
+                      setQty(1);
+                      setError(false);
+                    }}
+                    className={`border-b border-r border-bone/20 py-3.5 text-[13px] transition-colors duration-300 disabled:cursor-not-allowed disabled:text-bone/25 disabled:line-through ${
+                      size === s ? "bg-bone text-ink" : "hover:bg-bone/10 disabled:hover:bg-transparent"
+                    }`}
+                  >
+                    {s}
+                  </button>
+                );
+              })}
             </div>
-            <p role="alert" className={`mt-2 text-[12px] text-bone/70 ${error ? "" : "invisible"}`}>
-              Choose a size first.
+            <p role="alert" className={`mt-2 text-[12px] ${error ? "text-bone/70" : chosen?.low ? "text-[#e0a46a]" : "invisible"}`}>
+              {error ? "Choose a size first." : chosen?.low ? `Only ${chosen.low} left in ${size}` : "\u00a0"}
             </p>
 
+            {!soldOut && (
+              <div className="mb-4">
+                <div className="flex items-center gap-4">
+                  <span className="text-[12px] uppercase tracking-[0.16em] text-bone/60">Quantity</span>
+                  <QtyStepper
+                    value={qty}
+                    min={1}
+                    label={piece.name}
+                    atMax={atMax}
+                    onChange={(n) => setQty(Math.max(1, left !== null ? Math.min(n, Math.max(1, left)) : n))}
+                  />
+                </div>
+                {/* the real stock number, under the control, once they reach it */}
+                {size && chosen?.max != null && (left === 0 || atMax) ? (
+                  <p role="status" className="mt-2 text-[12px] text-[#e0a46a]">
+                    {left === 0
+                      ? `Maximum stock reached: only ${chosen.max} in stock, and all ${chosen.max} are in your bag`
+                      : chosen.max - left > 0
+                        ? `Maximum stock reached: only ${chosen.max} in stock (${chosen.max - left} already in your bag)`
+                        : `Maximum stock reached: only ${chosen.max} in stock`}
+                  </p>
+                ) : null}
+              </div>
+            )}
+
             <div className="mt-3 grid gap-2">
-              <button
-                onClick={() => buy()}
-                className="border border-bone/50 py-4 text-[12px] uppercase tracking-[0.18em] transition-colors duration-500 hover:border-bone hover:bg-bone hover:text-ink"
-              >
-                Add to bag
-              </button>
-              <button
-                onClick={() => buy(() => setBagOpen(true))}
-                className="bg-wine-dark py-4 text-[12px] uppercase tracking-[0.18em] text-bone transition-colors duration-500 hover:bg-wine"
-              >
-                Buy now
-              </button>
+              {soldOut ? (
+                <button disabled className="cursor-not-allowed border border-bone/20 py-4 text-[12px] uppercase tracking-[0.18em] text-bone/45">
+                  Sold out
+                </button>
+              ) : (
+                <>
+                  <button
+                    onClick={() => buy()}
+                    className="border border-bone/50 py-4 text-[12px] uppercase tracking-[0.18em] transition-colors duration-500 hover:border-bone hover:bg-bone hover:text-ink"
+                  >
+                    Add to bag
+                  </button>
+                  <button
+                    onClick={() => buy(() => setBagOpen(true))}
+                    className="bg-wine-dark py-4 text-[12px] uppercase tracking-[0.18em] text-bone transition-colors duration-500 hover:bg-wine"
+                  >
+                    Buy now
+                  </button>
+                </>
+              )}
             </div>
 
             <ul className="mt-8 divide-y divide-bone/10 border-y border-bone/10 text-[13px] text-bone/60">
-              <li className="flex justify-between py-3"><span>Shipping</span><span>Free above ₹2,000</span></li>
+              <li className="flex justify-between py-3"><span>Shipping</span><span>Calculated at checkout</span></li>
               <li className="flex justify-between py-3"><span>Size swaps</span><span>Free</span></li>
             </ul>
           </div>
         </div>
       </div>
 
+      {recent.length > 0 && <Row title="Recently viewed" pieces={recent} onOpen={onOpen} />}
+      {similar.length > 0 && <Row title="Explore similar" pieces={similar} onOpen={onOpen} />}
+
     </div>
+  );
+}
+
+/** A row of pieces under the product: swipe on phones, a grid of four on desktop */
+function Row({ title, pieces, onOpen }: { title: string; pieces: Piece[]; onOpen: (p: Piece) => void }) {
+  return (
+    <section aria-label={title} className="border-t border-bone/10 px-[5vw] py-12 md:px-[4vw] md:py-16">
+      <h2 className="serif text-[clamp(1.6rem,2.6vw,2.6rem)] italic leading-none">{title}</h2>
+      <ul className="no-scrollbar -mx-[5vw] mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[5vw] md:mx-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0">
+        {pieces.map((p) => {
+          const img = p.media?.[0];
+          return (
+            <li key={p.id} className="w-[44vw] shrink-0 snap-start md:w-auto">
+              <button onClick={() => onOpen(p)} className="group block w-full text-left">
+                <span className="relative block aspect-[3/4] overflow-hidden bg-ash">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={img?.src ?? p.tight}
+                    srcSet={img?.srcSet}
+                    sizes="(min-width: 768px) 22vw, 44vw"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className={`absolute inset-0 h-full w-full transition-transform duration-700 ease-[var(--ease-luxe)] group-hover:scale-[1.04] ${
+                      img || p.cover ? "object-cover" : "m-auto max-h-[80%] w-[78%] object-contain"
+                    }`}
+                  />
+                  {p.soldOut && (
+                    <span className="absolute right-2 top-2 bg-ink/80 px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-bone">Sold out</span>
+                  )}
+                </span>
+                <span className="mt-3 flex items-start justify-between gap-3 text-[13px]">
+                  <span className="truncate">{p.name}</span>
+                  <span className="shrink-0 tabular-nums text-bone/70">{formatPrice(p.price)}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

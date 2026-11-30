@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { pieceById } from "~/blacmelo/data/catalogue";
 import { formatPrice } from "~/blacmelo/data/products";
 import { useStore } from "../providers/Store";
-import { openCollection, type CollectionFilter } from "../collection/route";
+import { openCollection, type CollectionFilter, openProduct, COLLECTION_HASH } from "../collection/route";
 
 if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -93,7 +93,15 @@ export default function Drop({
           const piece = pieceById(t.id);
           return (
             <li key={t.key} data-rise className="flex flex-col bg-bone">
-              <a href={href} onClick={open} className="group relative block aspect-[3/4] overflow-hidden bg-ink" aria-label={`${t.label}, see it in the collection`}>
+              <a
+                href={COLLECTION_HASH}
+                onClick={(e) => {
+                  e.preventDefault();
+                  openProduct(t.id);
+                }}
+                className="group relative block aspect-[3/4] overflow-hidden bg-ink"
+                aria-label={`${piece.name}, view the product`}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={t.src}
@@ -107,7 +115,9 @@ export default function Drop({
               </a>
               <div className="flex flex-1 flex-col gap-3 px-3 pb-4 pt-3 md:px-4 md:pb-5 md:pt-4">
                 <p className="flex items-baseline justify-between gap-2">
-                  <span className="piece-name text-[4.4vw] text-wine-dark md:text-[clamp(1.25rem,1.7vw,1.9rem)]">{t.label}</span>
+                  <button onClick={() => openProduct(t.id)} className="piece-name text-left text-[4.4vw] text-wine-dark hover:underline md:text-[clamp(1.25rem,1.7vw,1.9rem)]">
+                    {t.label}
+                  </button>
                   <span className="text-[12px] tabular-nums text-wine-dark md:text-[13px]">{formatPrice(piece.price)}</span>
                 </p>
                 <BuyNow id={t.id} />
@@ -124,8 +134,14 @@ export default function Drop({
 /** Buy now: pick a size right on the tile, and the piece goes straight into the bag */
 function BuyNow({ id }: { id: string }) {
   const piece = pieceById(id);
-  const { add, setBagOpen } = useStore();
+  const { add, setBagOpen, stock } = useStore();
   const [picking, setPicking] = useState(false);
+  if (piece.soldOut)
+    return (
+      <button disabled className="mt-auto w-full cursor-not-allowed border border-wine-dark/30 py-3 text-[11px] uppercase tracking-[0.18em] text-wine-dark/50 md:py-3.5 md:text-[12px]">
+        Sold out
+      </button>
+    );
   if (!picking)
     return (
       <button
@@ -137,20 +153,24 @@ function BuyNow({ id }: { id: string }) {
     );
   return (
     <div className="mt-auto flex border border-wine-dark/40 text-wine-dark" role="group" aria-label={`Choose a size for ${piece.name}`}>
-      {piece.sizes.map((s) => (
-        <button
-          key={s}
-          onClick={() => {
-            add(piece, s);
-            setPicking(false);
-            setBagOpen(true);
-          }}
-          className="flex-1 py-3 text-[11px] transition-colors duration-300 hover:bg-wine-dark hover:text-bone md:py-3.5 md:text-[12px]"
-          aria-label={`Buy ${piece.name} in ${s}`}
-        >
-          {s}
-        </button>
-      ))}
+      {piece.sizes.map((s) => {
+        const ok = stock(piece.id, s).available;
+        return (
+          <button
+            key={s}
+            disabled={!ok}
+            onClick={() => {
+              add(piece, s);
+              setPicking(false);
+              setBagOpen(true);
+            }}
+            className="flex-1 py-3 text-[11px] transition-colors duration-300 hover:bg-wine-dark hover:text-bone disabled:cursor-not-allowed disabled:text-wine-dark/30 disabled:line-through disabled:hover:bg-transparent md:py-3.5 md:text-[12px]"
+            aria-label={ok ? `Buy ${piece.name} in ${s}` : `${piece.name} in ${s}, sold out`}
+          >
+            {s}
+          </button>
+        );
+      })}
       <button onClick={() => setPicking(false)} className="border-l border-wine-dark/40 px-3 text-[12px]" aria-label="Cancel">
         ×
       </button>

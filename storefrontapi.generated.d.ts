@@ -4,7 +4,6 @@
 import type * as StorefrontAPI from '@shopify/hydrogen/storefront-api-types';
 
 export type BlacmeloShopProductsQueryVariables = StorefrontAPI.Exact<{
-  query: StorefrontAPI.Scalars['String']['input'];
   country?: StorefrontAPI.InputMaybe<StorefrontAPI.CountryCode>;
   language?: StorefrontAPI.InputMaybe<StorefrontAPI.LanguageCode>;
 }>;
@@ -12,13 +11,28 @@ export type BlacmeloShopProductsQueryVariables = StorefrontAPI.Exact<{
 export type BlacmeloShopProductsQuery = {
   products: {
     nodes: Array<
-      Pick<StorefrontAPI.Product, 'handle' | 'title' | 'availableForSale'> & {
-        featuredImage?: StorefrontAPI.Maybe<Pick<StorefrontAPI.Image, 'url'>>;
+      Pick<
+        StorefrontAPI.Product,
+        | 'handle'
+        | 'title'
+        | 'description'
+        | 'tags'
+        | 'isGiftCard'
+        | 'availableForSale'
+      > & {
+        images: {
+          nodes: Array<
+            Pick<StorefrontAPI.Image, 'url' | 'altText' | 'width' | 'height'>
+          >;
+        };
         priceRange: {
           minVariantPrice: Pick<
             StorefrontAPI.MoneyV2,
             'amount' | 'currencyCode'
           >;
+        };
+        compareAtPriceRange: {
+          maxVariantPrice: Pick<StorefrontAPI.MoneyV2, 'amount'>;
         };
         variants: {
           nodes: Array<
@@ -31,6 +45,23 @@ export type BlacmeloShopProductsQuery = {
         };
       }
     >;
+  };
+};
+
+export type BlacmeloShopStockQueryVariables = StorefrontAPI.Exact<{
+  country?: StorefrontAPI.InputMaybe<StorefrontAPI.CountryCode>;
+  language?: StorefrontAPI.InputMaybe<StorefrontAPI.LanguageCode>;
+}>;
+
+export type BlacmeloShopStockQuery = {
+  products: {
+    nodes: Array<{
+      variants: {
+        nodes: Array<
+          Pick<StorefrontAPI.ProductVariant, 'id' | 'quantityAvailable'>
+        >;
+      };
+    }>;
   };
 };
 
@@ -2118,9 +2149,13 @@ export type CatalogQuery = {
 };
 
 interface GeneratedQueryTypes {
-  '#graphql\n  query BlacmeloShopProducts($query: String!, $country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    products(first: 50, query: $query) {\n      nodes {\n        handle\n        title\n        availableForSale\n        featuredImage { url }\n        priceRange { minVariantPrice { amount currencyCode } }\n        variants(first: 50) {\n          nodes { id availableForSale selectedOptions { name value } }\n        }\n      }\n    }\n  }\n': {
+  '#graphql\n  query BlacmeloShopProducts($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    products(first: 100, sortKey: CREATED_AT) {\n      nodes {\n        handle\n        title\n        description\n        tags\n        isGiftCard\n        availableForSale\n        images(first: 30) { nodes { url altText width height } }\n        priceRange { minVariantPrice { amount currencyCode } }\n        compareAtPriceRange { maxVariantPrice { amount } }\n        variants(first: 100) {\n          nodes { id availableForSale selectedOptions { name value } }\n        }\n      }\n    }\n  }\n': {
     return: BlacmeloShopProductsQuery;
     variables: BlacmeloShopProductsQueryVariables;
+  };
+  '#graphql\n  query BlacmeloShopStock($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    products(first: 100, sortKey: CREATED_AT) {\n      nodes {\n        variants(first: 100) { nodes { id quantityAvailable } }\n      }\n    }\n  }\n': {
+    return: BlacmeloShopStockQuery;
+    variables: BlacmeloShopStockQueryVariables;
   };
   '#graphql\n  query BlacmeloBanners($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    metaobjects(type: "blacmelo_banner", first: 50, sortKey: "updated_at", reverse: true) {\n      nodes {\n        id\n        updatedAt\n        fields {\n          key\n          value\n          reference {\n            __typename\n            ... on MediaImage { image { url width height altText } }\n            ... on Collection { handle }\n          }\n        }\n      }\n    }\n  }\n': {
     return: BlacmeloBannersQuery;

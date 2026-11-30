@@ -4,16 +4,21 @@ import { useSmooth } from "./providers/SmoothScroll";
 import { openCollection, openSignature, type CollectionFilter } from "./collection/route";
 import { useStore } from "./providers/Store";
 import { formatPrice } from "~/blacmelo/data/products";
-import { catalogue } from "~/blacmelo/data/catalogue";
+import type { Piece } from "~/blacmelo/data/catalogue";
 import Logo from "./art/Logo";
 
 type Item = { label: string; note: string; go: CollectionFilter | "jacket" };
-const ITEMS: Item[] = [
-  { label: "T-shirts", note: pad(catalogue.filter((p) => p.category === "tees").length), go: "tees" },
-  { label: "Hoodies", note: pad(catalogue.filter((p) => p.category === "hoodies").length), go: "hoodies" },
-  { label: "Pants", note: "Soon", go: "pants" },
-  { label: "Jackets", note: "Signature", go: "jacket" },
-];
+/** shop menu, counted from what's actually on sale */
+const menuItems = (pieces: Piece[]): Item[] => {
+  const n = (c: Piece["category"]) => pieces.filter((p) => p.category === c).length;
+  const note = (c: Piece["category"]) => (n(c) ? pad(n(c)) : "Soon");
+  return [
+    { label: "T-shirts", note: note("tees"), go: "tees" },
+    { label: "Hoodies", note: note("hoodies"), go: "hoodies" },
+    { label: "Pants", note: note("pants"), go: "pants" },
+    { label: "Jackets", note: "Signature", go: "jacket" },
+  ];
+};
 const TILES: { label: string; src: string; go: CollectionFilter | "jacket" }[] = [
   { label: "Shop t-shirts", src: "/campaign/drop-afterlife-700.webp", go: "tees" },
   { label: "Shop hoodies", src: "/hoodies/green-640.webp", go: "hoodies" },
@@ -61,18 +66,18 @@ function Runner() {
 export function BagIcon({ count, className = "" }: { count: number; className?: string }) {
   return (
     <span className={`relative inline-grid place-items-center ${className}`}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" className="size-[22px]" aria-hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" className="size-[28px] md:size-[30px]" aria-hidden>
         <path d="M4.5 8.5h15l-1 12h-13l-1-12Z" strokeLinejoin="round" />
         <path d="M8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5" />
       </svg>
-      <span className="absolute left-1/2 top-[57%] -translate-x-1/2 -translate-y-1/2 text-[9px] font-medium tabular-nums leading-none">{count > 0 ? count : ""}</span>
+      <span className="absolute left-1/2 top-[58%] -translate-x-1/2 -translate-y-1/2 text-[11px] font-medium tabular-nums leading-none">{count > 0 ? count : ""}</span>
     </span>
   );
 }
 
 export default function Nav() {
   const { stop, start, scrollTo } = useSmooth();
-  const { count, setBagOpen } = useStore();
+  const { count, setBagOpen, pieces } = useStore();
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -253,7 +258,7 @@ export default function Nav() {
                 Shop
               </p>
               <ul className="mt-5 flex flex-col">
-                {ITEMS.map((it, i) => (
+                {menuItems(pieces).map((it, i) => (
                   <li key={it.label} className="line-mask">
                     <button
                       data-shop-item
@@ -321,7 +326,7 @@ export default function Nav() {
 }
 
 function Bag() {
-  const { items, subtotal, remove, bagOpen, setBagOpen, checkoutUrl, busy } = useStore();
+  const { items, subtotal, remove, setQty, maxFor, bagOpen, setBagOpen, checkoutUrl, busy } = useStore();
   const { scrollTo, stop, start } = useSmooth();
   const panel = useRef<HTMLDivElement>(null);
 
@@ -383,22 +388,36 @@ function Bag() {
             <ul className="no-scrollbar mt-10 flex-1 divide-y divide-bone/10 overflow-y-auto">
               {items.map((i) => (
                 <li key={i.key} className="flex gap-4 py-5">
-                  <div className="flex size-20 shrink-0 items-center justify-center bg-ash">
+                  <div className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden bg-ash">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={i.image} alt="" className="w-[86%]" />
+                    <img src={i.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
                   </div>
                   <div className="flex flex-1 flex-col text-sm">
                     <div className="flex justify-between">
                       <span>{i.name}</span>
                       <span className="tabular-nums">{formatPrice(i.price * i.qty)}</span>
                     </div>
-                    <span className="text-bone/55">
-                      {i.colour}, {i.size}
-                      {i.qty > 1 ? `, ×${i.qty}` : ""}
-                    </span>
-                    <button onClick={() => remove(i.key)} className="mt-auto w-fit text-[12px] text-bone/55 underline-offset-4 hover:text-bone hover:underline">
-                      Remove
-                    </button>
+                    <span className="text-bone/55">{[i.colour, i.size].filter(Boolean).join(", ")}</span>
+                    {(() => {
+                      const max = maxFor(i.variantId);
+                      const atMax = max !== null && i.qty >= max;
+                      return (
+                        <>
+                          <div className="mt-3 flex items-center justify-between">
+                            <QtyStepper
+                              value={i.qty}
+                              atMax={atMax}
+                              label={i.name}
+                              onChange={(n) => (n <= 0 ? remove(i.key) : setQty(i.key, n))}
+                            />
+                            <button onClick={() => remove(i.key)} className="text-[12px] text-bone/55 underline-offset-4 hover:text-bone hover:underline">
+                              Remove
+                            </button>
+                          </div>
+                          {atMax && <p className="mt-2 text-[12px] text-[#e0a46a]">Maximum stock reached: only {max} in stock</p>}
+                        </>
+                      );
+                    })()}
                   </div>
                 </li>
               ))}
@@ -439,3 +458,47 @@ function Toast() {
   );
 }
 
+
+/** − 1 + : a quantity control. "+" stops at the stock left (atMax). */
+export function QtyStepper({
+  value,
+  onChange,
+  atMax,
+  label,
+  min = 0,
+  tone = "dark",
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  atMax?: boolean;
+  label: string;
+  min?: number;
+  tone?: "dark" | "light";
+}) {
+  const line = tone === "dark" ? "border-bone/25" : "border-ink/25";
+  return (
+    <div className={`inline-flex items-stretch border ${line} text-[13px]`} role="group" aria-label={`Quantity of ${label}`}>
+      <button
+        type="button"
+        onClick={() => onChange(value - 1)}
+        disabled={value <= min}
+        className="grid w-9 place-items-center py-2 transition-opacity hover:opacity-70 disabled:opacity-30"
+        aria-label="One less"
+      >
+        −
+      </button>
+      <span className="grid min-w-8 place-items-center tabular-nums" aria-live="polite">
+        {value}
+      </span>
+      <button
+        type="button"
+        onClick={() => onChange(value + 1)}
+        disabled={atMax}
+        className="grid w-9 place-items-center py-2 transition-opacity hover:opacity-70 disabled:opacity-30"
+        aria-label={atMax ? "Maximum stock available" : "One more"}
+      >
+        +
+      </button>
+    </div>
+  );
+}
