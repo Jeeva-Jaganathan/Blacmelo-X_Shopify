@@ -45,23 +45,23 @@ export default function Hoodies() {
           srcSet={
             banner
               ? cdnSrcSet((banner.mobileImage ?? banner.image).url, [600, 900, 1200])
-              : "/campaign/hoodies-portrait-900.webp"
+              : "/campaign/hoodies-banner-mobile-600.webp 600w, /campaign/hoodies-banner-mobile-900.webp 900w, /campaign/hoodies-banner-mobile-1200.webp 1200w"
           }
           sizes="100vw"
         />
         <img
           data-h-img
-          src={banner ? cdnUrl(banner.image.url, 1800) : "/campaign/hoodies-1800.webp"}
+          src={banner ? cdnUrl(banner.image.url, 1800) : "/campaign/hoodies-banner-1800.webp"}
           srcSet={
             banner
               ? cdnSrcSet(banner.image.url, [1000, 1800, 2560])
-              : "/campaign/hoodies-1000.webp 1000w, /campaign/hoodies-1800.webp 1800w, /campaign/hoodies-2560.webp 2560w"
+              : "/campaign/hoodies-banner-1000.webp 1000w, /campaign/hoodies-banner-1800.webp 1800w, /campaign/hoodies-banner-2560.webp 2560w"
           }
           sizes="100vw"
           alt={
             banner
               ? banner.alt ?? ""
-              : "The BLACMELO hoodies in a white studio: a model three times over, in a washed blue hoodie, seated on a burgundy leather sofa in a washed black hoodie, and leaning on the wall in a washed brown hoodie."
+              : "Two models in a pale grey studio wearing BLACMELO hoodies: a washed blue hoodie and a washed brown hoodie."
           }
           loading="lazy"
           decoding="async"
@@ -69,8 +69,8 @@ export default function Hoodies() {
         />
       </picture>
 
-      <div className="absolute left-[5vw] top-[13svh] text-ink md:left-[28.5vw] md:top-[21vh]">
-        <p data-h-fade className="text-[10px] uppercase tracking-[0.2em] text-ink/55 md:text-[11px]">
+      <div className="absolute left-[5vw] top-[13svh] text-bone md:left-[5vw] md:top-[21vh] md:text-ink">
+        <p data-h-fade className="text-[10px] uppercase tracking-[0.2em] text-bone/70 md:text-[11px] md:text-ink/55">
           {banner?.eyebrow ?? "Collection 02"}
         </p>
         <h2 id="hoodies-title" data-h-fade className="serif mt-2 text-[6vw] italic leading-none md:text-[clamp(1.2rem,1.7vw,1.9rem)]">
@@ -84,7 +84,7 @@ export default function Hoodies() {
             e.preventDefault();
             openCollection("hoodies");
           }}
-          className="mt-4 inline-block border-b border-wine-dark/50 pb-1 text-[10px] uppercase tracking-[0.2em] text-wine-dark transition-colors hover:border-wine-dark md:text-[11px]"
+          className="mt-4 inline-block border-b border-bone/60 pb-1 text-[10px] uppercase tracking-[0.2em] text-bone transition-colors hover:border-bone md:border-wine-dark/50 md:text-[11px] md:text-wine-dark md:hover:border-wine-dark"
         >
           {banner?.buttonLabel ?? "Discover"}
         </a>

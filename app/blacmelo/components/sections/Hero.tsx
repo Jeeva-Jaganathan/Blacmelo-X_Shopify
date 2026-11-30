@@ -150,27 +150,34 @@ export default function Hero() {
       {/* The campaign, full bleed: the whole first screen is one photograph */}
       <div className="absolute inset-0 overflow-hidden">
         <picture>
-          {banner?.mobileImage && (
-            <source media="(max-width: 767px)" srcSet={cdnSrcSet(banner.mobileImage.url, [600, 900, 1200])} sizes="100vw" />
+          {/* phones get the portrait photo: the admin banner's, or the built-in one when no admin banner is set */}
+          {(banner?.mobileImage || !banner) && (
+            <source
+              media="(max-width: 767px)"
+              srcSet={
+                banner?.mobileImage
+                  ? cdnSrcSet(banner.mobileImage.url, [600, 900, 1200])
+                  : "/campaign/hero-mobile-600.webp 600w, /campaign/hero-mobile-900.webp 900w, /campaign/hero-mobile-1200.webp 1200w"
+              }
+              sizes="100vw"
+            />
           )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             data-hero-img
-            src={banner ? cdnUrl(banner.image.url, 1400) : "/campaign/lookbook-1400.webp"}
+            src={banner ? cdnUrl(banner.image.url, 1400) : "/campaign/hero-1400.webp"}
             srcSet={
               banner
                 ? cdnSrcSet(banner.image.url, [900, 1400, 2400])
-                : "/campaign/lookbook-900.webp 900w, /campaign/lookbook-1400.webp 1400w, /campaign/lookbook-2400.webp 2400w"
+                : "/campaign/hero-900.webp 900w, /campaign/hero-1400.webp 1400w, /campaign/hero-2400.webp 2400w"
             }
             sizes="100vw"
             alt={
               banner
                 ? banner.alt ?? ""
-                : "Two people in BLACMELO in a quiet living room: one seated on the floor in a black BLACMELO hoodie, the other in a green leather armchair wearing the white Garden tee and a BLACMELO cap."
+                : "A man lying on a patterned rug in a retro living room, talking on a red rotary phone, wearing a white BLACMELO tee with red roses across the shoulders."
             }
-            className={`absolute inset-0 h-full w-full object-cover will-change-transform ${
-              banner ? "object-center" : "object-[50%_40%] max-md:object-[62%_40%]"
-            }`}
+            className="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
             fetchPriority="high"
             decoding="async"
           />
