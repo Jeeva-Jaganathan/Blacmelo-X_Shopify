@@ -6,6 +6,7 @@ import { createIntro3D } from "../intro/intro3d";
 import { LETTER_PATHS, WORD_VIEWBOX } from "../art/wordmark-paths";
 import { useSmooth } from "../providers/SmoothScroll";
 import { openCollection } from "../collection/route";
+import { PLACEMENTS, cdnSrcSet, cdnUrl, useBanner } from "~/lib/banners";
 
 if (typeof window !== "undefined") gsap.registerPlugin(useGSAP);
 
@@ -20,6 +21,8 @@ const WORD = "BLACMELO".split("");
 export default function Hero() {
   const root = useRef<HTMLElement>(null);
   const { stop, start } = useSmooth();
+  // editable in Shopify admin (Banner, placement "Homepage hero"); the built-in lookbook photo otherwise
+  const banner = useBanner(PLACEMENTS.homeHero);
   // the opening always lands on the first screen, even after a refresh further down the page
   useEffect(() => {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
@@ -146,17 +149,39 @@ export default function Hero() {
 
       {/* The campaign, full bleed: the whole first screen is one photograph */}
       <div className="absolute inset-0 overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          data-hero-img
-          src="/campaign/lookbook-1400.webp"
-          srcSet="/campaign/lookbook-900.webp 900w, /campaign/lookbook-1400.webp 1400w, /campaign/lookbook-2400.webp 2400w"
-          sizes="100vw"
-          alt="Two people in BLACMELO in a quiet living room: one seated on the floor in a black BLACMELO hoodie, the other in a green leather armchair wearing the white Garden tee and a BLACMELO cap."
-          className="absolute inset-0 h-full w-full object-cover object-[50%_40%] will-change-transform max-md:object-[62%_40%]"
-          fetchPriority="high"
-          decoding="async"
-        />
+        <picture>
+          {/* phones get the portrait photo: the admin banner's, or the built-in one when no admin banner is set */}
+          {(banner?.mobileImage || !banner) && (
+            <source
+              media="(max-width: 767px)"
+              srcSet={
+                banner?.mobileImage
+                  ? cdnSrcSet(banner.mobileImage.url, [600, 900, 1200])
+                  : "/campaign/hero-mobile-600.webp 600w, /campaign/hero-mobile-900.webp 900w, /campaign/hero-mobile-1200.webp 1200w"
+              }
+              sizes="100vw"
+            />
+          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            data-hero-img
+            src={banner ? cdnUrl(banner.image.url, 1400) : "/campaign/hero-1400.webp"}
+            srcSet={
+              banner
+                ? cdnSrcSet(banner.image.url, [900, 1400, 2400])
+                : "/campaign/hero-900.webp 900w, /campaign/hero-1400.webp 1400w, /campaign/hero-2400.webp 2400w"
+            }
+            sizes="100vw"
+            alt={
+              banner
+                ? banner.alt ?? ""
+                : "A man lying on a patterned rug in a retro living room, talking on a red rotary phone, wearing a white BLACMELO tee with red roses across the shoulders."
+            }
+            className="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
+            fetchPriority="high"
+            decoding="async"
+          />
+        </picture>
         {/* a low veil so the wordmark and line read without darkening the picture */}
         <div
           aria-hidden
@@ -178,16 +203,22 @@ export default function Hero() {
             </span>
           ))}
         </p>
+        {banner?.heading && (
+          <p data-fade className="serif mt-3 text-right text-[5vw] italic leading-tight text-bone md:text-[clamp(1.1rem,1.5vw,1.7rem)]">
+            {banner.heading}
+          </p>
+        )}
         <a
           data-fade
-          href="#collection"
+          href={banner?.link ?? "#collection"}
           onClick={(e) => {
+            if (banner?.link) return;
             e.preventDefault();
             openCollection("all");
           }}
           className="mt-4 bg-wine-dark px-5 py-3 text-[11px] uppercase tracking-[0.18em] text-bone transition-colors duration-500 hover:bg-wine md:mt-5 md:px-6 md:text-[12px]"
         >
-          Shop now
+          {banner?.buttonLabel ?? "Shop now"}
         </a>
       </div>
     </section>

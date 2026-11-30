@@ -26,6 +26,7 @@ import { DYNAMIC_HEADER_MENU_QUERY } from '~/graphql/DynamicHeaderMenuQuery';
 import { ANNOUNCEMENT_BAR_QUERY } from '~/graphql/AnnouncementBarQuery';
 import { parseDynamicHeaderMenu } from '~/lib/dynamicHeaderMenu';
 import { parseAnnouncementBar, getFallbackAnnouncements } from '~/lib/announcementBar';
+import { BANNERS_QUERY, parseBanners } from '~/lib/banners';
 import menuManImage from '~/assets/menu/menu_man.jpeg';
 import menuWomanImage from '~/assets/menu/menu_woman.jpeg';
 
@@ -108,7 +109,7 @@ export async function loader(args: Route.LoaderArgs) {
 async function loadCriticalData({ context }: Route.LoaderArgs) {
   const { storefront } = context;
 
-  const [header, dynamicMenuData, announcementData] = await Promise.all([
+  const [header, dynamicMenuData, announcementData, bannerData] = await Promise.all([
     storefront.query(HEADER_QUERY, {
       cache: storefront.CacheLong(),
       variables: {
@@ -132,6 +133,13 @@ async function loadCriticalData({ context }: Route.LoaderArgs) {
       console.error('Error fetching announcement data:', error);
       return null;
     }),
+    // Banners editable in Shopify admin (Content > Metaobjects > Banner); sections fall back to built-in images
+    storefront.query(BANNERS_QUERY, {
+      cache: storefront.CacheShort(),
+    }).catch((error: Error) => {
+      console.error('Error fetching banners:', error);
+      return null;
+    }),
   ]);
 
   // Parse dynamic menu data
@@ -145,7 +153,9 @@ async function loadCriticalData({ context }: Route.LoaderArgs) {
     : getFallbackAnnouncements();
 
 
-  return { header, menMenuConfig, womenMenuConfig, announcements };
+  const banners = parseBanners(bannerData);
+
+  return { header, menMenuConfig, womenMenuConfig, announcements, banners };
 }
 
 /**
