@@ -1,7 +1,10 @@
 
 import gsap from "gsap";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { closeSignature, SIGNATURE_HASH, signatureOrigin, type Box } from "../collection/route";
+import { closeSignature, openProduct, SIGNATURE_HASH, signatureOrigin, type Box } from "../collection/route";
+import { useStore } from "../providers/Store";
+import { formatPrice } from "~/blacmelo/data/products";
+import { handleFor } from "~/blacmelo/shopify";
 import { useSmooth } from "../providers/SmoothScroll";
 import { railJacketBox } from "../sections/Rail";
 
@@ -158,7 +161,8 @@ export default function SignatureJacket() {
       const slot = railSlot();
       if (slot) slot.style.visibility = "";
       setMounted(false);
-      start();
+      // leaving for the product page: the collection keeps the page still
+      if (location.hash !== "#collection") start();
     };
     if (reduced()) return done();
     const q = gsap.utils.selector(el);
@@ -224,6 +228,8 @@ export default function SignatureJacket() {
         <p data-sj-fade className="text-[10px] uppercase tracking-[0.24em] text-[#d8b47c]/70 md:text-[11px]">
           BLACMELO · No. 01
         </p>
+        <div className="flex items-center gap-5 md:gap-7">
+        <ShopJacket variant="link" />
         <button
           data-sj-fade
           type="button"
@@ -232,6 +238,7 @@ export default function SignatureJacket() {
         >
           Close <span aria-hidden className="text-base leading-none">×</span>
         </button>
+        </div>
       </div>
 
       {/* 1 — the jacket, front and back, and its story */}
@@ -268,6 +275,9 @@ export default function SignatureJacket() {
               </div>
             ))}
           </dl>
+          <div data-sj-fade className="mt-8">
+            <ShopJacket />
+          </div>
         </div>
 
         {/* front and back, framed like two prints */}
@@ -343,14 +353,47 @@ export default function SignatureJacket() {
         <p className="serif text-[7vw] italic md:text-[clamp(1.6rem,2.4vw,2.6rem)]" style={{ color: CREAM }}>
           Made once. Worn for years.
         </p>
+        <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
+        <ShopJacket />
         <button
           type="button"
           onClick={closeSignature}
-          className="mt-9 border border-[#d8b47c]/50 px-7 py-4 text-[11px] uppercase tracking-[0.22em] transition-colors hover:border-[#d8b47c] hover:bg-[#d8b47c] hover:text-[#132838]"
+          className="border border-[#d8b47c]/50 px-7 py-4 text-[11px] uppercase tracking-[0.22em] transition-colors hover:border-[#d8b47c] hover:bg-[#d8b47c] hover:text-[#132838]"
         >
           Back to the rail
         </button>
+        </div>
       </section>
     </div>
+  );
+}
+
+/** Shop the jacket: opens its product page (sizes, quantity, add to bag). Back returns here. */
+function ShopJacket({ variant = "button" }: { variant?: "button" | "link" }) {
+  const { pieces } = useStore();
+  const piece = pieces.find((p) => handleFor(p.id) === handleFor("signature"));
+  if (!piece) return null;
+  const go = () => openProduct("signature");
+  if (variant === "link")
+    return (
+      <button
+        data-sj-fade
+        type="button"
+        onClick={go}
+        className="border-b border-[#d8b47c]/50 pb-1 text-[11px] uppercase tracking-[0.2em] text-[#d8b47c] transition-colors hover:border-[#d8b47c]"
+      >
+        Shop
+      </button>
+    );
+  return (
+    <button
+      type="button"
+      onClick={go}
+      className="group inline-flex items-center gap-4 bg-[#d8b47c] px-7 py-4 text-[11px] uppercase tracking-[0.22em] text-[#132838] transition-colors hover:bg-[#efe3cf]"
+    >
+      {piece.soldOut ? "View the jacket · Sold out" : "Shop the jacket"}
+      <span className="tabular-nums tracking-normal">{formatPrice(piece.price)}</span>
+      <span aria-hidden className="transition-transform duration-500 group-hover:translate-x-1">→</span>
+    </button>
   );
 }
