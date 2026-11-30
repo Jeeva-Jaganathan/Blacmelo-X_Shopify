@@ -11,7 +11,9 @@ export function getLocaleFromRequest(request: Request): I18nLocale {
   type I18nFromUrl = [I18nLocale['language'], I18nLocale['country']];
 
   let pathPrefix = '';
-  let [language, country]: I18nFromUrl = ['EN', 'US'];
+  // Default market: India (the India1 market). Prices, the cart and checkout follow this country;
+  // a /en-ae/... style path prefix still picks another market.
+  let [language, country]: I18nFromUrl = ['EN', 'IN'];
 
   if (/^[A-Z]{2}-[A-Z]{2}$/i.test(firstPathPart)) {
     pathPrefix = '/' + firstPathPart;

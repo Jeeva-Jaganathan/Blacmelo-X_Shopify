@@ -153,7 +153,7 @@ export function toShopData(nodes: any[], qty = new Map<string, number>()): ShopD
       colour,
       price,
       compareAt: compare > price ? compare : null,
-      currency: n.priceRange?.minVariantPrice?.currencyCode ?? "AED",
+      currency: n.priceRange?.minVariantPrice?.currencyCode ?? currency,
       available: !!n.availableForSale,
       sizes,
       images: (n.images?.nodes ?? []).map((i: any) => ({ url: i.url, alt: i.altText ?? null, width: i.width ?? null, height: i.height ?? null })),
@@ -163,6 +163,7 @@ export function toShopData(nodes: any[], qty = new Map<string, number>()): ShopD
   return out;
 }
 
+/** set from Shopify's answer; the shop's base currency only until the first products load */
 let currency = "AED";
 export const storeCurrency = () => currency;
 

@@ -126,5 +126,9 @@ export const products: Product[] = [
 
 export const signature = products.find((p) => p.id === "rose-rush")!;
 
-export const formatPrice = (p: number) =>
-  `${storeCurrency()} ${p.toLocaleString("en-AE", { maximumFractionDigits: 2 })}`;
+/** Price in the currency Shopify returned: ₹1,23,456 for rupees (Indian grouping), else "AED 999" */
+export const formatPrice = (p: number) => {
+  const c = storeCurrency();
+  if (c === "INR") return `\u20b9${p.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+  return `${c} ${p.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+};
