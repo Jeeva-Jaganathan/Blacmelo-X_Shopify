@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import ClothingRailHero, { type RailGarment } from "~/blacmelo/components/ui/product-rail-gallery";
-import { openSignature, type Box } from "../collection/route";
+import { openProduct, type Box } from "../collection/route";
 
 const JACKET: RailGarment[] = [
   {
@@ -57,13 +57,10 @@ export default function Rail() {
           holdFront={0}
           imageBottom={0.72}
           maxHeight={railMax}
-          onPick={() => {
-            const box = railJacketBox();
-            openSignature(box ?? undefined);
-          }}
+          onPick={() => openProduct("signature")}
           className="!bg-transparent pt-0 [&>.-z-10]:hidden [&_[aria-live]_p:first-child]:font-serif [&_[aria-live]_p:first-child]:font-normal [&_[aria-live]_p:first-child]:text-[clamp(1.2rem,1.8vw,1.9rem)] [&_[aria-live]_p:first-child]:italic [&_[aria-live]_p:first-child]:text-ink [&_[aria-live]_p+p]:text-ink/60"
         />
-        <p className="mt-2 text-center text-[10px] uppercase tracking-[0.24em] text-ink/45 md:text-[11px]">Touch to open</p>
+        <p className="mt-2 text-center text-[10px] uppercase tracking-[0.24em] text-ink/45 md:text-[11px]">Touch to shop</p>
       </div>
     </section>
   );

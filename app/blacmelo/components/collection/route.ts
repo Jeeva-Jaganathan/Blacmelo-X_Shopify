@@ -17,6 +17,23 @@ export function openCollection(f: CollectionFilter = "all") {
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
+/**
+ * Open one product's page straight from the homepage. The product page sits on top of the
+ * collection, so this opens the collection (for the address and the back button) with the
+ * product already showing; closing the product goes back to where they were.
+ */
+let pendingProduct: string | null = null;
+export const takePendingProduct = () => {
+  const id = pendingProduct;
+  pendingProduct = null;
+  return id;
+};
+export function openProduct(id: string) {
+  pendingProduct = id;
+  window.dispatchEvent(new CustomEvent("bm:open-product", { detail: id }));
+  openCollection("all");
+}
+
 export function closeCollection() {
   if (history.state?.bmCollection) {
     history.back();

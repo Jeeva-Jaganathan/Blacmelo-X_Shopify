@@ -9,7 +9,8 @@ import { useStore } from "../providers/Store";
 import Logo from "../art/Logo";
 import { BagIcon, QtyStepper } from "../Nav";
 import { markViewed, recentIds } from "~/blacmelo/recent";
-import { COLLECTION_HASH, closeCollection, collectionFilter, openSignature, type CollectionFilter } from "./route";
+import { COLLECTION_HASH, closeCollection, collectionFilter, openSignature, takePendingProduct, type CollectionFilter } from "./route";
+import { handleFor } from "~/blacmelo/shopify";
 
 type Sort = "featured" | "low" | "high";
 const SORT_LABEL: Record<Sort, string> = { featured: "Featured", low: "Price, low to high", high: "Price, high to low" };
@@ -31,10 +32,14 @@ export default function Collection() {
   const [sort, setSort] = useState<Sort>("featured");
   const [large, setLarge] = useState(false);
   const [panel, setPanel] = useState<Piece | null>(null);
+  // the product was opened straight from the homepage: closing it goes back there, not to the grid
+  const [direct, setDirect] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const { stop, start } = useSmooth();
   const { count, setBagOpen, pieces: catalogue } = useStore();
+  const catalogueRef = useRef(catalogue);
+  catalogueRef.current = catalogue;
 
   // follow the address, and the category asked for
   useEffect(() => {
@@ -47,6 +52,16 @@ export default function Collection() {
       }
     };
     const onFilter = (e: Event) => setFilter((e as CustomEvent<CollectionFilter>).detail);
+    const onProduct = () => {
+      const id = takePendingProduct();
+      if (!id) return;
+      const h = handleFor(id);
+      const piece = catalogueRef.current.find((p) => p.id === id) ?? catalogueRef.current.find((p) => handleFor(p.id) === h);
+      if (!piece) return;
+      setPanel(piece);
+      setDirect(true);
+    };
+    window.addEventListener("bm:open-product", onProduct);
     sync();
     window.addEventListener("hashchange", sync);
     window.addEventListener("popstate", sync);
@@ -55,6 +70,7 @@ export default function Collection() {
       window.removeEventListener("hashchange", sync);
       window.removeEventListener("popstate", sync);
       window.removeEventListener("bm:collection-filter", onFilter);
+      window.removeEventListener("bm:open-product", onProduct);
     };
   }, []);
 
@@ -84,6 +100,7 @@ export default function Collection() {
   useEffect(() => {
     if (route || !mounted || !root.current) return;
     setPanel(null);
+    setDirect(false);
     const done = () => {
       setMounted(false);
       if (location.hash !== "#signature") start();
@@ -108,10 +125,10 @@ export default function Collection() {
   const onKey = useCallback(
     (e: KeyboardEvent) => {
       if (!route || e.key !== "Escape") return;
-      if (panel) setPanel(null);
+      if (panel && !direct) setPanel(null);
       else closeCollection();
     },
-    [route, panel]
+    [route, panel, direct]
   );
   useEffect(() => {
     window.addEventListener("keydown", onKey);
@@ -283,7 +300,14 @@ export default function Collection() {
       </div>
 
       {/* the product page: full screen, over the collection */}
-      {panel && <ProductPage key={panel.id} piece={panel} onClose={() => setPanel(null)} onOpen={setPanel} />}
+      {panel && (
+        <ProductPage
+          key={panel.id}
+          piece={panel}
+          onClose={() => (direct ? closeCollection() : setPanel(null))}
+          onOpen={setPanel}
+        />
+      )}
     </div>
   );
 }

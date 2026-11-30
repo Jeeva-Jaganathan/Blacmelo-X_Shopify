@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { pieceById } from "~/blacmelo/data/catalogue";
 import { formatPrice } from "~/blacmelo/data/products";
 import { useStore } from "../providers/Store";
-import { openCollection, type CollectionFilter } from "../collection/route";
+import { openCollection, type CollectionFilter, openProduct, COLLECTION_HASH } from "../collection/route";
 
 if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -93,7 +93,15 @@ export default function Drop({
           const piece = pieceById(t.id);
           return (
             <li key={t.key} data-rise className="flex flex-col bg-bone">
-              <a href={href} onClick={open} className="group relative block aspect-[3/4] overflow-hidden bg-ink" aria-label={`${t.label}, see it in the collection`}>
+              <a
+                href={COLLECTION_HASH}
+                onClick={(e) => {
+                  e.preventDefault();
+                  openProduct(t.id);
+                }}
+                className="group relative block aspect-[3/4] overflow-hidden bg-ink"
+                aria-label={`${piece.name}, view the product`}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={t.src}
@@ -107,7 +115,9 @@ export default function Drop({
               </a>
               <div className="flex flex-1 flex-col gap-3 px-3 pb-4 pt-3 md:px-4 md:pb-5 md:pt-4">
                 <p className="flex items-baseline justify-between gap-2">
-                  <span className="piece-name text-[4.4vw] text-wine-dark md:text-[clamp(1.25rem,1.7vw,1.9rem)]">{t.label}</span>
+                  <button onClick={() => openProduct(t.id)} className="piece-name text-left text-[4.4vw] text-wine-dark hover:underline md:text-[clamp(1.25rem,1.7vw,1.9rem)]">
+                    {t.label}
+                  </button>
                   <span className="text-[12px] tabular-nums text-wine-dark md:text-[13px]">{formatPrice(piece.price)}</span>
                 </p>
                 <BuyNow id={t.id} />
