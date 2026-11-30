@@ -16,8 +16,14 @@ export type Piece = Product & {
   note: string;
   /** the main image is a photograph (fills the frame), not a cut-out */
   cover?: boolean;
-  /** every picture of the piece, for the detail view */
+  /** every picture of the piece, for the detail view (designer fallback) */
   gallery?: Shot[];
+  /** the product's photos in Shopify; when present they replace the designer pictures */
+  media?: Shot[];
+  /** Shopify compare-at price, when higher than the price */
+  compareAt?: number | null;
+  /** every size is sold out in Shopify */
+  soldOut?: boolean;
 };
 
 export const CATEGORIES: { key: Category; label: string; plural: string }[] = [
@@ -27,7 +33,7 @@ export const CATEGORIES: { key: Category; label: string; plural: string }[] = [
 ];
 
 /** one picture in a piece's gallery: a photograph (fills the frame) or a cut-out (sits on ash) */
-export type Shot = { src: string; srcSet?: string; cutout?: boolean };
+export type Shot = { src: string; srcSet?: string; cutout?: boolean; alt?: string };
 
 const look = (name: string): Shot => ({ src: `/look/${name}-800.webp`, srcSet: `/look/${name}-800.webp 800w, /look/${name}-1500.webp 1500w` });
 const shots = (slug: string, from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => look(`${slug}-${from + i}`));
@@ -125,7 +131,7 @@ const hoodiePieces: Piece[] = hoodies.map((h) => ({
   hover: h.key === "navy" ? undefined : { src: `/hoodies/${h.key}-640.webp`, kind: "photo" },
 }));
 
-/** Pants: photographs to come. Shown as a "coming next" panel until they are added here. */
+/** Pants: none in the designer catalogue; the jeans in Shopify are added by liveCatalogue (shopify.ts). */
 const pants: Piece[] = [];
 
 export const catalogue: Piece[] = [...tees, ...hoodiePieces, ...pants];

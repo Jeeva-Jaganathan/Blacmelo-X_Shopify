@@ -90,7 +90,7 @@ export default function ProductRail({
 
 /** Size and add to bag inside the rail's detail view */
 export function DetailBuy({ product }: { product: Product }) {
-  const { add } = useStore();
+  const { add, stock } = useStore();
   const [size, setSize] = useState<string | null>(null);
   const [error, setError] = useState(false);
   return (
@@ -104,12 +104,13 @@ export function DetailBuy({ product }: { product: Product }) {
           <button
             key={s}
             type="button"
+            disabled={!stock(product.id, s).available}
             aria-pressed={size === s}
             onClick={() => {
               setSize(s);
               setError(false);
             }}
-            className={`border-b border-r border-ink/20 py-3 text-[13px] transition-colors duration-300 ${
+            className={`border-b border-r border-ink/20 py-3 text-[13px] transition-colors duration-300 disabled:cursor-not-allowed disabled:text-ink/25 disabled:line-through ${
               size === s ? "bg-ink text-bone" : "hover:bg-ink/10"
             }`}
           >

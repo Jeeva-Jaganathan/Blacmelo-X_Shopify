@@ -3,6 +3,68 @@
 /* eslint-disable */
 import type * as StorefrontAPI from '@shopify/hydrogen/storefront-api-types';
 
+export type BlacmeloShopProductsQueryVariables = StorefrontAPI.Exact<{
+  country?: StorefrontAPI.InputMaybe<StorefrontAPI.CountryCode>;
+  language?: StorefrontAPI.InputMaybe<StorefrontAPI.LanguageCode>;
+}>;
+
+export type BlacmeloShopProductsQuery = {
+  products: {
+    nodes: Array<
+      Pick<
+        StorefrontAPI.Product,
+        | 'handle'
+        | 'title'
+        | 'description'
+        | 'tags'
+        | 'isGiftCard'
+        | 'availableForSale'
+      > & {
+        images: {
+          nodes: Array<
+            Pick<StorefrontAPI.Image, 'url' | 'altText' | 'width' | 'height'>
+          >;
+        };
+        priceRange: {
+          minVariantPrice: Pick<
+            StorefrontAPI.MoneyV2,
+            'amount' | 'currencyCode'
+          >;
+        };
+        compareAtPriceRange: {
+          maxVariantPrice: Pick<StorefrontAPI.MoneyV2, 'amount'>;
+        };
+        variants: {
+          nodes: Array<
+            Pick<StorefrontAPI.ProductVariant, 'id' | 'availableForSale'> & {
+              selectedOptions: Array<
+                Pick<StorefrontAPI.SelectedOption, 'name' | 'value'>
+              >;
+            }
+          >;
+        };
+      }
+    >;
+  };
+};
+
+export type BlacmeloShopStockQueryVariables = StorefrontAPI.Exact<{
+  country?: StorefrontAPI.InputMaybe<StorefrontAPI.CountryCode>;
+  language?: StorefrontAPI.InputMaybe<StorefrontAPI.LanguageCode>;
+}>;
+
+export type BlacmeloShopStockQuery = {
+  products: {
+    nodes: Array<{
+      variants: {
+        nodes: Array<
+          Pick<StorefrontAPI.ProductVariant, 'id' | 'quantityAvailable'>
+        >;
+      };
+    }>;
+  };
+};
+
 export type MoneyFragment = Pick<
   StorefrontAPI.MoneyV2,
   'currencyCode' | 'amount'
@@ -705,6 +767,9 @@ export type ProductItemCollectionFragment = Pick<
     minVariantPrice: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
     maxVariantPrice: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
   };
+  compareAtPriceRange: {
+    minVariantPrice: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
+  };
   metafields: Array<
     StorefrontAPI.Maybe<
       Pick<StorefrontAPI.Metafield, 'key' | 'value' | 'namespace'>
@@ -774,6 +839,12 @@ export type CollectionPageQuery = {
                 'amount' | 'currencyCode'
               >;
               maxVariantPrice: Pick<
+                StorefrontAPI.MoneyV2,
+                'amount' | 'currencyCode'
+              >;
+            };
+            compareAtPriceRange: {
+              minVariantPrice: Pick<
                 StorefrontAPI.MoneyV2,
                 'amount' | 'currencyCode'
               >;
@@ -2035,6 +2106,14 @@ export type CatalogQuery = {
 };
 
 interface GeneratedQueryTypes {
+  '#graphql\n  query BlacmeloShopProducts($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    products(first: 100, sortKey: CREATED_AT) {\n      nodes {\n        handle\n        title\n        description\n        tags\n        isGiftCard\n        availableForSale\n        images(first: 30) { nodes { url altText width height } }\n        priceRange { minVariantPrice { amount currencyCode } }\n        compareAtPriceRange { maxVariantPrice { amount } }\n        variants(first: 100) {\n          nodes { id availableForSale selectedOptions { name value } }\n        }\n      }\n    }\n  }\n': {
+    return: BlacmeloShopProductsQuery;
+    variables: BlacmeloShopProductsQueryVariables;
+  };
+  '#graphql\n  query BlacmeloShopStock($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    products(first: 100, sortKey: CREATED_AT) {\n      nodes {\n        variants(first: 100) { nodes { id quantityAvailable } }\n      }\n    }\n  }\n': {
+    return: BlacmeloShopStockQuery;
+    variables: BlacmeloShopStockQueryVariables;
+  };
   '#graphql\n  fragment Shop on Shop {\n    id\n    name\n    description\n    primaryDomain {\n      url\n    }\n    brand {\n      logo {\n        image {\n          url\n        }\n      }\n    }\n  }\n  query Header(\n    $country: CountryCode\n    $headerMenuHandle: String!\n    $language: LanguageCode\n  ) @inContext(language: $language, country: $country) {\n    shop {\n      ...Shop\n    }\n    menu(handle: $headerMenuHandle) {\n      ...Menu\n    }\n  }\n  #graphql\n  fragment MenuItem on MenuItem {\n    id\n    resourceId\n    tags\n    title\n    type\n    url\n  }\n  fragment ChildMenuItem on MenuItem {\n    ...MenuItem\n  }\n  fragment ParentMenuItem on MenuItem {\n    ...MenuItem\n    items {\n      ...ChildMenuItem\n    }\n  }\n  fragment Menu on Menu {\n    id\n    items {\n      ...ParentMenuItem\n    }\n  }\n\n': {
     return: HeaderQuery;
     variables: HeaderQueryVariables;

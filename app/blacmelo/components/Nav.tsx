@@ -4,16 +4,21 @@ import { useSmooth } from "./providers/SmoothScroll";
 import { openCollection, openSignature, type CollectionFilter } from "./collection/route";
 import { useStore } from "./providers/Store";
 import { formatPrice } from "~/blacmelo/data/products";
-import { catalogue } from "~/blacmelo/data/catalogue";
+import type { Piece } from "~/blacmelo/data/catalogue";
 import Logo from "./art/Logo";
 
 type Item = { label: string; note: string; go: CollectionFilter | "jacket" };
-const ITEMS: Item[] = [
-  { label: "T-shirts", note: pad(catalogue.filter((p) => p.category === "tees").length), go: "tees" },
-  { label: "Hoodies", note: pad(catalogue.filter((p) => p.category === "hoodies").length), go: "hoodies" },
-  { label: "Pants", note: "Soon", go: "pants" },
-  { label: "Jackets", note: "Signature", go: "jacket" },
-];
+/** shop menu, counted from what's actually on sale */
+const menuItems = (pieces: Piece[]): Item[] => {
+  const n = (c: Piece["category"]) => pieces.filter((p) => p.category === c).length;
+  const note = (c: Piece["category"]) => (n(c) ? pad(n(c)) : "Soon");
+  return [
+    { label: "T-shirts", note: note("tees"), go: "tees" },
+    { label: "Hoodies", note: note("hoodies"), go: "hoodies" },
+    { label: "Pants", note: note("pants"), go: "pants" },
+    { label: "Jackets", note: "Signature", go: "jacket" },
+  ];
+};
 const TILES: { label: string; src: string; go: CollectionFilter | "jacket" }[] = [
   { label: "Shop t-shirts", src: "/campaign/drop-afterlife-700.webp", go: "tees" },
   { label: "Shop hoodies", src: "/hoodies/green-640.webp", go: "hoodies" },
@@ -72,7 +77,7 @@ export function BagIcon({ count, className = "" }: { count: number; className?: 
 
 export default function Nav() {
   const { stop, start, scrollTo } = useSmooth();
-  const { count, setBagOpen } = useStore();
+  const { count, setBagOpen, pieces } = useStore();
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -253,7 +258,7 @@ export default function Nav() {
                 Shop
               </p>
               <ul className="mt-5 flex flex-col">
-                {ITEMS.map((it, i) => (
+                {menuItems(pieces).map((it, i) => (
                   <li key={it.label} className="line-mask">
                     <button
                       data-shop-item

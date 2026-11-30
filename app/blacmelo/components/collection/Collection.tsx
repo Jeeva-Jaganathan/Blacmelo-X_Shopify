@@ -2,7 +2,8 @@
 import gsap from "gsap";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatPrice } from "~/blacmelo/data/products";
-import { CATEGORIES, catalogue, type Category, type Piece } from "~/blacmelo/data/catalogue";
+import { CATEGORIES, type Category, type Piece } from "~/blacmelo/data/catalogue";
+import Gallery, { type GalleryShot } from "./Gallery";
 import { useSmooth } from "../providers/SmoothScroll";
 import { useStore } from "../providers/Store";
 import Logo from "../art/Logo";
@@ -30,7 +31,7 @@ export default function Collection() {
   const root = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const { stop, start } = useSmooth();
-  const { count, setBagOpen } = useStore();
+  const { count, setBagOpen, pieces: catalogue } = useStore();
 
   // follow the address, and the category asked for
   useEffect(() => {
@@ -127,14 +128,14 @@ export default function Collection() {
         first: i === 0,
         pieces: sorted(catalogue.filter((p) => p.category === c.key)),
       })),
-    [filter, sorted]
+    [filter, sorted, catalogue]
   );
 
   const counts = useMemo(() => {
     const m: Record<string, number> = { all: catalogue.length };
     for (const c of CATEGORIES) m[c.key] = catalogue.filter((p) => p.category === c.key).length;
     return m;
-  }, []);
+  }, [catalogue]);
 
   const pick = (f: CollectionFilter) => {
     setFilter(f);
@@ -271,7 +272,7 @@ export default function Collection() {
         {filter === "all" && <JacketBand />}
 
         <p className="mt-16 px-[5vw] text-center text-[12px] text-bone/45 md:px-[4vw]">
-          Showing {total} {total === 1 ? "piece" : "pieces"} · Free shipping above ₹2,000 · Free size swaps
+          Showing {total} {total === 1 ? "piece" : "pieces"} · Free size swaps
         </p>
       </div>
 
@@ -295,27 +296,37 @@ function GridIcon({ on, cells, onClick, label }: { on: boolean; cells: 1 | 4; on
 
 /** One piece: ash ground, the cut-out centred; hover shows the back (or the photograph) and the sizes */
 function Card({ piece, n, large, onOpen }: { piece: Piece; n: number; large: boolean; onOpen: () => void }) {
-  const { add } = useStore();
-  const photo = piece.hover?.kind === "photo";
+  const { add, stock } = useStore();
+  // Shopify photos when the product has them: the first, and the second on hover
+  const shop = piece.media?.length ? piece.media : null;
+  const main = shop ? shop[0].src : piece.tight;
+  const cover = shop ? true : piece.cover;
+  const hover = shop ? (shop[1] ? { src: shop[1].src, kind: "photo" as const } : undefined) : piece.hover;
+  const photo = hover?.kind === "photo";
   return (
     <li data-card className="group relative border-b border-r border-bone/10 bg-ink">
       <div className="relative aspect-[3/4] overflow-hidden bg-ash">
         <button onClick={onOpen} className="absolute inset-0 block h-full w-full" aria-label={`${piece.name}, ${formatPrice(piece.price)}. View details`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={piece.tight}
+            src={main}
+            srcSet={shop?.[0].srcSet}
+            sizes={large ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"}
             alt=""
             loading="lazy"
+            decoding="async"
             className={`absolute transition-[opacity,transform] duration-700 ease-[var(--ease-luxe)] ${
-              piece.cover
+              cover
                 ? "inset-0 h-full w-full object-cover"
                 : `left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 object-contain ${large ? "w-[66%]" : "w-[78%]"} ${piece.category === "hoodies" ? "max-h-[78%]" : "max-h-[80%]"}`
-            } ${piece.hover?.kind === "zoom" ? "duration-[1200ms] md:group-hover:scale-[1.45]" : piece.hover ? "md:group-hover:opacity-0" : "md:group-hover:scale-[1.04]"}`}
+            } ${hover?.kind === "zoom" ? "duration-[1200ms] md:group-hover:scale-[1.45]" : hover ? "md:group-hover:opacity-0" : "md:group-hover:scale-[1.04]"}`}
           />
-          {piece.hover && piece.hover.kind !== "zoom" && (
+          {hover && hover.kind !== "zoom" && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
-              src={piece.hover.src}
+              src={hover.src}
+              srcSet={shop?.[1]?.srcSet}
+              sizes={large ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"}
               alt=""
               loading="lazy"
               className={`pointer-events-none absolute opacity-0 transition-[opacity,transform] duration-700 ease-[var(--ease-luxe)] md:group-hover:opacity-100 ${
@@ -327,24 +338,33 @@ function Card({ piece, n, large, onOpen }: { piece: Piece; n: number; large: boo
           )}
         </button>
 
-        <span className={`pointer-events-none absolute left-3 top-3 text-[11px] tabular-nums transition-colors duration-500 md:left-4 md:top-4 md:group-hover:text-bone/0 ${piece.cover ? "text-bone/70" : "text-ink/60"}`}>
+        <span className={`pointer-events-none absolute left-3 top-3 text-[11px] tabular-nums transition-colors duration-500 md:left-4 md:top-4 md:group-hover:text-bone/0 ${cover ? "text-bone/70" : "text-ink/60"}`}>
           {pad(n)}
         </span>
+        {piece.soldOut && (
+          <span className="pointer-events-none absolute right-3 top-3 bg-ink/80 px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-bone md:right-4 md:top-4">
+            Sold out
+          </span>
+        )}
 
         {/* quick add */}
-        <div className="absolute inset-x-0 bottom-0 hidden translate-y-full transition-transform duration-500 ease-[var(--ease-luxe)] md:block md:group-hover:translate-y-0 md:group-focus-within:translate-y-0">
+        <div className={`absolute inset-x-0 bottom-0 hidden translate-y-full ${piece.soldOut ? "!hidden" : ""} transition-transform duration-500 ease-[var(--ease-luxe)] md:block md:group-hover:translate-y-0 md:group-focus-within:translate-y-0`}>
           <div className="flex items-stretch bg-ink/90 text-[12px] text-bone backdrop-blur-sm">
             <span className="flex items-center px-4 text-bone/55">Add</span>
-            {piece.sizes.map((s) => (
-              <button
-                key={s}
-                onClick={() => add(piece, s)}
-                className="flex-1 py-3.5 transition-colors duration-300 hover:bg-wine"
-                aria-label={`Add ${piece.name} in ${s} to bag`}
-              >
-                {s}
-              </button>
-            ))}
+            {piece.sizes.map((s) => {
+              const { available } = stock(piece.id, s);
+              return (
+                <button
+                  key={s}
+                  onClick={() => add(piece, s)}
+                  disabled={!available}
+                  className="flex-1 py-3.5 transition-colors duration-300 hover:bg-wine disabled:cursor-not-allowed disabled:text-bone/30 disabled:line-through disabled:hover:bg-transparent"
+                  aria-label={available ? `Add ${piece.name} in ${s} to bag` : `${piece.name} in ${s}, sold out`}
+                >
+                  {s}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -355,13 +375,16 @@ function Card({ piece, n, large, onOpen }: { piece: Piece; n: number; large: boo
             <span className="block truncate text-[13px] md:text-[14px]">{piece.name}</span>
             <span className="mt-1 block truncate text-[12px] text-bone/50">{piece.note}</span>
           </span>
-          <span className="shrink-0 text-[13px] tabular-nums md:text-[14px]">{formatPrice(piece.price)}</span>
+          <span className="shrink-0 text-right text-[13px] tabular-nums md:text-[14px]">
+            {piece.compareAt ? <s className="mr-2 text-bone/40">{formatPrice(piece.compareAt)}</s> : null}
+            {formatPrice(piece.price)}
+          </span>
         </button>
         <button
           onClick={onOpen}
           className="mt-3 border-b border-bone/40 pb-0.5 text-[11px] uppercase tracking-[0.18em] text-bone/85 transition-colors duration-300 hover:border-bone hover:text-bone"
         >
-          Buy now
+          {piece.soldOut ? "Sold out" : "Buy now"}
         </button>
       </div>
     </li>
@@ -461,18 +484,25 @@ function JacketBand() {
  * the piece on the right: name, price, size, then Add to bag and Buy now.
  */
 function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) {
-  const { add, setBagOpen, count } = useStore();
+  const { add, setBagOpen, count, stock } = useStore();
   const [size, setSize] = useState<string | null>(null);
   const [error, setError] = useState(false);
-  const views: { src: string; srcSet?: string; photo: boolean }[] = piece.gallery
-    ? piece.gallery.map((g) => ({ src: g.src, srcSet: g.srcSet, photo: !g.cutout }))
-    : [
-        { src: piece.tight, photo: !!piece.cover },
-        ...(piece.hover && piece.hover.kind !== "zoom" ? [{ src: piece.hover.src, photo: piece.hover.kind === "photo" }] : []),
-      ];
+  // every photo of the product in Shopify; the designer's pictures only if Shopify has none
+  const views: GalleryShot[] = piece.media?.length
+    ? piece.media.map((g) => ({ src: g.src, srcSet: g.srcSet, photo: true, alt: g.alt }))
+    : piece.gallery
+      ? piece.gallery.map((g) => ({ src: g.src, srcSet: g.srcSet, photo: !g.cutout }))
+      : [
+          { src: piece.tight, photo: !!piece.cover },
+          ...(piece.hover && piece.hover.kind !== "zoom" ? [{ src: piece.hover.src, photo: piece.hover.kind === "photo" }] : []),
+        ];
+  const chosen = size ? stock(piece.id, size) : null;
+  const soldOut = !!piece.soldOut;
 
   const buy = (then?: () => void) => {
+    if (soldOut) return;
     if (!size) return setError(true);
+    if (!chosen?.available) return;
     add(piece, size);
     then?.();
   };
@@ -500,47 +530,26 @@ function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) 
       </header>
 
       <div className="md:grid md:grid-cols-[1.35fr_1fr]">
-        {/* pictures: a swipeable row on phones, a column of large pictures on desktop */}
-        <div>
-          <div className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto md:grid md:grid-cols-2 md:gap-px md:overflow-visible md:bg-bone/10">
-            {views.map((x, i) => (
-              <div
-                key={x.src}
-                className={`relative aspect-[3/4] w-full shrink-0 snap-center overflow-hidden bg-ash ${i === 0 && views.length % 2 === 1 ? "md:col-span-2 md:aspect-[4/5]" : ""}`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={x.src}
-                  srcSet={x.srcSet}
-                  sizes="(min-width: 768px) 30vw, 100vw"
-                  alt={`${piece.name}, picture ${i + 1} of ${views.length}`}
-                  loading={i < 2 ? "eager" : "lazy"}
-                  className={x.photo ? "absolute inset-0 h-full w-full object-cover" : "absolute inset-0 m-auto max-h-[80%] w-[78%] object-contain"}
-                />
-              </div>
-            ))}
-          </div>
-          {views.length > 1 && (
-            <p className="px-[5vw] pt-3 text-[11px] tabular-nums text-bone/45 md:hidden">
-              Swipe for more · {views.length} pictures
-            </p>
-          )}
-        </div>
+        {/* pictures: swipe on phones; thumbnails, arrows and full screen on desktop */}
+        <Gallery key={piece.id} shots={views} name={piece.name} />
 
         {/* the piece */}
         <div className="px-[5vw] pb-16 pt-8 md:px-[3.5vw] md:pt-12">
           <div className="md:sticky md:top-[calc(72px+3rem)]">
             <p className="text-[11px] uppercase tracking-[0.2em] text-bone/45">
-              {piece.category === "tees" ? "T-shirt" : piece.category === "hoodies" ? "Hoodie" : "Pants"} · Drop 001
+              {piece.category === "tees" ? "T-shirt" : piece.category === "hoodies" ? "Hoodie" : "Jeans"} · Drop 001
             </p>
             <h1 className="serif mt-3 text-[clamp(2.4rem,4vw,3.8rem)] italic leading-[0.95]">{piece.name}</h1>
-            <p className="mt-4 text-[18px] tabular-nums">{formatPrice(piece.price)}</p>
-            <p className="mt-1 text-[12px] text-bone/45">Founders&apos; price</p>
+            <p className="mt-4 text-[18px] tabular-nums">
+              {piece.compareAt ? <s className="mr-3 text-bone/40">{formatPrice(piece.compareAt)}</s> : null}
+              {formatPrice(piece.price)}
+            </p>
+            <p className="mt-1 text-[12px] text-bone/45">{soldOut ? "Sold out" : "Founders\u2019 price"}</p>
 
             <p className="mt-8 max-w-[44ch] text-[14px] leading-relaxed text-bone/70">{piece.description}</p>
-            <p className="mt-3 text-[12px] text-bone/50">
-              {piece.colour} · {piece.details.join(" · ")}
-            </p>
+            {(piece.colour || piece.details.length > 0) && (
+              <p className="mt-3 text-[12px] text-bone/50">{[piece.colour, ...piece.details].filter(Boolean).join(" · ")}</p>
+            )}
 
             <div className="mt-8 flex items-baseline justify-between text-[12px] uppercase tracking-[0.16em]">
               <span className="text-bone/60">Size</span>
@@ -552,43 +561,56 @@ function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) 
               role="group"
               aria-label="Size"
             >
-              {piece.sizes.map((s) => (
-                <button
-                  key={s}
-                  aria-pressed={size === s}
-                  onClick={() => {
-                    setSize(s);
-                    setError(false);
-                  }}
-                  className={`border-b border-r border-bone/20 py-3.5 text-[13px] transition-colors duration-300 ${
-                    size === s ? "bg-bone text-ink" : "hover:bg-bone/10"
-                  }`}
-                >
-                  {s}
-                </button>
-              ))}
+              {piece.sizes.map((s) => {
+                const { available } = stock(piece.id, s);
+                return (
+                  <button
+                    key={s}
+                    aria-pressed={size === s}
+                    disabled={!available}
+                    aria-label={available ? `Size ${s}` : `Size ${s}, sold out`}
+                    onClick={() => {
+                      setSize(s);
+                      setError(false);
+                    }}
+                    className={`border-b border-r border-bone/20 py-3.5 text-[13px] transition-colors duration-300 disabled:cursor-not-allowed disabled:text-bone/25 disabled:line-through ${
+                      size === s ? "bg-bone text-ink" : "hover:bg-bone/10 disabled:hover:bg-transparent"
+                    }`}
+                  >
+                    {s}
+                  </button>
+                );
+              })}
             </div>
-            <p role="alert" className={`mt-2 text-[12px] text-bone/70 ${error ? "" : "invisible"}`}>
-              Choose a size first.
+            <p role="alert" className={`mt-2 text-[12px] ${error ? "text-bone/70" : chosen?.low ? "text-[#e0a46a]" : "invisible"}`}>
+              {error ? "Choose a size first." : chosen?.low ? `Only ${chosen.low} left in ${size}` : "\u00a0"}
             </p>
 
             <div className="mt-3 grid gap-2">
-              <button
-                onClick={() => buy()}
-                className="border border-bone/50 py-4 text-[12px] uppercase tracking-[0.18em] transition-colors duration-500 hover:border-bone hover:bg-bone hover:text-ink"
-              >
-                Add to bag
-              </button>
-              <button
-                onClick={() => buy(() => setBagOpen(true))}
-                className="bg-wine-dark py-4 text-[12px] uppercase tracking-[0.18em] text-bone transition-colors duration-500 hover:bg-wine"
-              >
-                Buy now
-              </button>
+              {soldOut ? (
+                <button disabled className="cursor-not-allowed border border-bone/20 py-4 text-[12px] uppercase tracking-[0.18em] text-bone/45">
+                  Sold out
+                </button>
+              ) : (
+                <>
+                  <button
+                    onClick={() => buy()}
+                    className="border border-bone/50 py-4 text-[12px] uppercase tracking-[0.18em] transition-colors duration-500 hover:border-bone hover:bg-bone hover:text-ink"
+                  >
+                    Add to bag
+                  </button>
+                  <button
+                    onClick={() => buy(() => setBagOpen(true))}
+                    className="bg-wine-dark py-4 text-[12px] uppercase tracking-[0.18em] text-bone transition-colors duration-500 hover:bg-wine"
+                  >
+                    Buy now
+                  </button>
+                </>
+              )}
             </div>
 
             <ul className="mt-8 divide-y divide-bone/10 border-y border-bone/10 text-[13px] text-bone/60">
-              <li className="flex justify-between py-3"><span>Shipping</span><span>Free above ₹2,000</span></li>
+              <li className="flex justify-between py-3"><span>Shipping</span><span>Calculated at checkout</span></li>
               <li className="flex justify-between py-3"><span>Size swaps</span><span>Free</span></li>
             </ul>
           </div>

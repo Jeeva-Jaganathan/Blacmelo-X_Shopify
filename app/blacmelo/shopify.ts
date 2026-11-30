@@ -1,8 +1,10 @@
 /**
- * Bridges the designer's catalogue (copy, photography, layout) to real Shopify products.
- * The catalogue keeps the editorial content; Shopify supplies price, sizes, variant ids and stock.
+ * Bridges the designer's catalogue (copy, art direction, homepage art) to real Shopify products.
+ * Shopify is the source of truth for: which products are on sale, titles, descriptions, prices,
+ * sizes, variant ids, stock and product photos. The designer data only supplies the homepage art
+ * (cut-outs, campaign shots) and a fallback when a product has no photos in Shopify.
  */
-import { catalogue } from "./data/catalogue";
+import { catalogue, type Category, type Piece, type Shot } from "./data/catalogue";
 import { products } from "./data/products";
 
 /** catalogue piece id -> Shopify product handle */
@@ -26,33 +28,53 @@ export const HANDLES: Record<string, string> = {
 /** ids used by the homepage rail (data/products.ts) that share a Shopify product with a catalogue piece */
 const ALIASES: Record<string, string> = { "serpent-crown": "born-to-rule", garden: "floral-aesthetics" };
 
-export const handleFor = (id: string) => HANDLES[id] ?? HANDLES[ALIASES[id] ?? ""];
+/** Shopify handle for a piece. Pieces built straight from Shopify use their handle as id. */
+export const handleFor = (id: string) => HANDLES[id] ?? HANDLES[ALIASES[id] ?? ""] ?? id;
 export const pieceIdForHandle = (handle: string) =>
-  Object.keys(HANDLES).find((k) => HANDLES[k] === handle);
+  Object.keys(HANDLES).find((k) => HANDLES[k] === handle) ?? handle;
 
-export type ShopSize = { size: string; variantId: string; available: boolean };
+/** At or below this many units, a size shows "Only N left". */
+export const LOW_STOCK = 3;
+
+export type ShopSize = {
+  size: string;
+  variantId: string;
+  available: boolean;
+  /** units left; null when the storefront token can't read inventory */
+  quantity: number | null;
+};
+export type ShopImage = { url: string; alt: string | null; width: number | null; height: number | null };
 export type ShopProduct = {
   handle: string;
   title: string;
+  description: string;
+  tags: string[];
+  colour: string | null;
   price: number;
+  compareAt: number | null;
   currency: string;
   available: boolean;
   sizes: ShopSize[];
-  image?: string;
+  images: ShopImage[];
 };
 export type ShopData = Record<string, ShopProduct>; // keyed by handle
 
+/** Everything published to this storefront's sales channel. */
 export const SHOP_PRODUCTS_QUERY = `#graphql
-  query BlacmeloShopProducts($query: String!, $country: CountryCode, $language: LanguageCode)
+  query BlacmeloShopProducts($country: CountryCode, $language: LanguageCode)
   @inContext(country: $country, language: $language) {
-    products(first: 50, query: $query) {
+    products(first: 100, sortKey: CREATED_AT) {
       nodes {
         handle
         title
+        description
+        tags
+        isGiftCard
         availableForSale
-        featuredImage { url }
+        images(first: 30) { nodes { url altText width height } }
         priceRange { minVariantPrice { amount currencyCode } }
-        variants(first: 50) {
+        compareAtPriceRange { maxVariantPrice { amount } }
+        variants(first: 100) {
           nodes { id availableForSale selectedOptions { name value } }
         }
       }
@@ -60,57 +82,183 @@ export const SHOP_PRODUCTS_QUERY = `#graphql
   }
 ` as const;
 
-const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL"];
-
-export function toShopData(nodes: any[]): ShopData {
-  const out: ShopData = {};
-  for (const n of nodes ?? []) {
-    const seen = new Map<string, ShopSize>();
-    for (const v of n.variants?.nodes ?? []) {
-      const size = v.selectedOptions?.find((o: any) => o.name.toLowerCase() === "size")?.value;
-      if (!size) continue;
-      const prev = seen.get(size);
-      // several variants per size (e.g. gender): keep the first one in stock
-      if (!prev || (!prev.available && v.availableForSale)) {
-        seen.set(size, { size, variantId: v.id, available: !!v.availableForSale });
+/**
+ * Stock counts, asked separately: quantityAvailable needs the storefront's inventory permission,
+ * and if it's missing only this query fails, not the page.
+ */
+export const SHOP_STOCK_QUERY = `#graphql
+  query BlacmeloShopStock($country: CountryCode, $language: LanguageCode)
+  @inContext(country: $country, language: $language) {
+    products(first: 100, sortKey: CREATED_AT) {
+      nodes {
+        variants(first: 100) { nodes { id quantityAvailable } }
       }
     }
-    const sizes = [...seen.values()].sort(
-      (a, b) => SIZE_ORDER.indexOf(a.size) - SIZE_ORDER.indexOf(b.size)
-    );
+  }
+` as const;
+
+/** Load products (and stock when allowed) for the designer pages. */
+export async function loadShop(storefront: any): Promise<ShopData> {
+  const [data, stock] = await Promise.all([
+    storefront.query(SHOP_PRODUCTS_QUERY, { cache: storefront.CacheShort() }),
+    storefront.query(SHOP_STOCK_QUERY, { cache: storefront.CacheShort() }).catch((e: unknown) => {
+      console.warn("[blacmelo] stock counts unavailable", e);
+      return null;
+    }),
+  ]);
+  const qty = new Map<string, number>();
+  for (const p of stock?.products?.nodes ?? [])
+    for (const v of p.variants?.nodes ?? []) if (typeof v.quantityAvailable === "number") qty.set(v.id, v.quantityAvailable);
+  return toShopData(data?.products?.nodes ?? [], qty);
+}
+
+const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL"];
+const sizeRank = (s: string) => {
+  const i = SIZE_ORDER.indexOf(s.toUpperCase());
+  if (i >= 0) return i;
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? 100 + n : 1000;
+};
+
+export function toShopData(nodes: any[], qty = new Map<string, number>()): ShopData {
+  const out: ShopData = {};
+  for (const n of nodes ?? []) {
+    if (!n?.handle || n.isGiftCard) continue;
+    const seen = new Map<string, ShopSize>();
+    let colour: string | null = null;
+    for (const v of n.variants?.nodes ?? []) {
+      const opt = (name: string) => v.selectedOptions?.find((o: any) => o.name.toLowerCase() === name)?.value as string | undefined;
+      colour ??= opt("color") ?? opt("colour") ?? null;
+      const size = opt("size") ?? (n.variants.nodes.length === 1 ? "One size" : undefined);
+      if (!size) continue;
+      const q = qty.has(v.id) ? qty.get(v.id)! : null;
+      const prev = seen.get(size);
+      if (!prev) {
+        seen.set(size, { size, variantId: v.id, available: !!v.availableForSale, quantity: q });
+      } else {
+        // several variants per size (e.g. gender): sell the first one in stock, count them all
+        const quantity = prev.quantity === null || q === null ? null : prev.quantity + q;
+        const pick = !prev.available && v.availableForSale ? v.id : prev.variantId;
+        seen.set(size, { size, variantId: pick, available: prev.available || !!v.availableForSale, quantity });
+      }
+    }
+    const sizes = [...seen.values()].sort((a, b) => sizeRank(a.size) - sizeRank(b.size));
+    const price = Number(n.priceRange?.minVariantPrice?.amount ?? 0);
+    const compare = Number(n.compareAtPriceRange?.maxVariantPrice?.amount ?? 0);
     out[n.handle] = {
       handle: n.handle,
       title: n.title,
-      price: Number(n.priceRange?.minVariantPrice?.amount ?? 0),
+      description: n.description ?? "",
+      tags: n.tags ?? [],
+      colour,
+      price,
+      compareAt: compare > price ? compare : null,
       currency: n.priceRange?.minVariantPrice?.currencyCode ?? "AED",
       available: !!n.availableForSale,
       sizes,
-      image: n.featuredImage?.url,
+      images: (n.images?.nodes ?? []).map((i: any) => ({ url: i.url, alt: i.altText ?? null, width: i.width ?? null, height: i.height ?? null })),
     };
   }
   return out;
 }
 
-export const shopQueryString = () =>
-  [...new Set(Object.values(HANDLES))].map((h) => `handle:${h}`).join(" OR ");
-
 let currency = "AED";
 export const storeCurrency = () => currency;
 
+/** A Shopify CDN image at a given width */
+export const sized = (url: string, width: number) => `${url}${url.includes("?") ? "&" : "?"}width=${width}`;
+export const shotFor = (img: ShopImage): Shot => ({
+  src: sized(img.url, 900),
+  srcSet: [600, 900, 1400, 2000].map((w) => `${sized(img.url, w)} ${w}w`).join(", "),
+  alt: img.alt ?? undefined,
+});
+
 /**
- * Write Shopify prices and sizes onto the designer's catalogue objects, so every component
- * that reads piece.price / piece.sizes shows real data without being rewritten.
+ * Write Shopify data onto the designer's catalogue objects, so every component that reads
+ * piece.price / piece.sizes / piece.name shows real data.
  */
 export function applyShopData(shop: ShopData) {
   for (const p of [...catalogue, ...products]) {
-    const s = shop[handleFor(p.id) ?? ""];
+    const s = shop[handleFor(p.id)];
     if (!s) continue;
-    p.price = s.price;
     currency = s.currency;
+    p.name = s.title;
+    p.price = s.price;
+    if (s.description) p.description = s.description;
     if (s.sizes.length) p.sizes = s.sizes.map((x) => x.size);
+    if ("category" in p) {
+      const piece = p as Piece;
+      piece.media = s.images.length ? s.images.map(shotFor) : undefined;
+      piece.compareAt = s.compareAt;
+      piece.soldOut = !s.available;
+    }
   }
+  const first = Object.values(shop)[0];
+  if (first) currency = first.currency;
+}
+
+const categoryFor = (s: ShopProduct): Category | null => {
+  const text = `${s.title} ${s.handle} ${s.tags.join(" ")}`.toLowerCase();
+  if (/jacket/.test(text)) return null; // the jacket has its own room
+  if (/jean|pant|trouser|short|cargo|jogger/.test(text)) return "pants";
+  if (/hoodie|sweat/.test(text)) return "hoodies";
+  return "tees";
+};
+
+/** A collection piece made only from Shopify data, for products the designer catalogue doesn't know. */
+function pieceFromShop(s: ShopProduct): Piece | null {
+  const category = categoryFor(s);
+  if (!category) return null;
+  const media = s.images.map(shotFor);
+  const cover = media[0]?.src ?? "";
+  return {
+    id: s.handle,
+    name: s.title,
+    colour: s.colour ?? "",
+    hex: "#0d0d0d",
+    price: s.price,
+    currency: s.currency,
+    description: s.description,
+    details: [],
+    image: cover,
+    tight: cover,
+    sizes: s.sizes.map((x) => x.size),
+    category,
+    note: s.colour ?? "",
+    cover: true,
+    media: media.length ? media : undefined,
+    compareAt: s.compareAt,
+    soldOut: !s.available,
+  };
+}
+
+/**
+ * What the collection shows: every product published to this storefront.
+ * Designer pieces keep their place and art; products the designer never saw are added from Shopify.
+ * Products that aren't published to the storefront (draft, archived, other channels) don't show.
+ * If Shopify returned nothing at all (outage), fall back to the designer catalogue so the page isn't empty.
+ */
+export function liveCatalogue(shop: ShopData): Piece[] {
+  const handles = Object.keys(shop);
+  if (!handles.length) return catalogue;
+  const known = new Set(Object.values(HANDLES));
+  const designer = catalogue.filter((p) => shop[handleFor(p.id)]);
+  const extra = handles
+    .filter((h) => !known.has(h))
+    .map((h) => pieceFromShop(shop[h]))
+    .filter((p): p is Piece => !!p);
+  return [...designer, ...extra];
 }
 
 export function variantFor(shop: ShopData, pieceId: string, size: string) {
-  return shop[handleFor(pieceId) ?? ""]?.sizes.find((s) => s.size === size);
+  return shop[handleFor(pieceId)]?.sizes.find((s) => s.size === size);
+}
+
+export type SizeStock = { available: boolean; low: number | null };
+/** Stock for one size of a piece. Unknown pieces/sizes count as available (the cart re-checks). */
+export function stockFor(shop: ShopData, pieceId: string, size: string): SizeStock {
+  const v = variantFor(shop, pieceId, size);
+  if (!v) return { available: !Object.keys(shop).length, low: null };
+  const low = v.available && v.quantity !== null && v.quantity > 0 && v.quantity <= LOW_STOCK ? v.quantity : null;
+  return { available: v.available, low };
 }

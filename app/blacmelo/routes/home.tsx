@@ -12,7 +12,7 @@ import Footer from "~/blacmelo/components/sections/Footer";
 import Collection from "~/blacmelo/components/collection/Collection";
 import SignatureJacket from "~/blacmelo/components/signature/SignatureJacket";
 import { hoodies } from "~/blacmelo/data/hoodies";
-import { SHOP_PRODUCTS_QUERY, applyShopData, shopQueryString, toShopData } from "~/blacmelo/shopify";
+import { applyShopData, loadShop } from "~/blacmelo/shopify";
 
 export const links = () => [{ rel: "stylesheet", href: designStyles }];
 
@@ -27,11 +27,7 @@ export const meta: MetaFunction = () => [
 
 export async function loader({ context }: LoaderFunctionArgs) {
   const { storefront } = context as any;
-  const data = await storefront.query(SHOP_PRODUCTS_QUERY, {
-    variables: { query: shopQueryString() },
-    cache: storefront.CacheShort(),
-  });
-  return { shop: toShopData(data?.products?.nodes ?? []) };
+  return { shop: await loadShop(storefront) };
 }
 
 const HOODIE_TILES = ["black", "red", "brown", "green"].map((key) => {

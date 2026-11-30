@@ -124,8 +124,14 @@ export default function Drop({
 /** Buy now: pick a size right on the tile, and the piece goes straight into the bag */
 function BuyNow({ id }: { id: string }) {
   const piece = pieceById(id);
-  const { add, setBagOpen } = useStore();
+  const { add, setBagOpen, stock } = useStore();
   const [picking, setPicking] = useState(false);
+  if (piece.soldOut)
+    return (
+      <button disabled className="mt-auto w-full cursor-not-allowed border border-wine-dark/30 py-3 text-[11px] uppercase tracking-[0.18em] text-wine-dark/50 md:py-3.5 md:text-[12px]">
+        Sold out
+      </button>
+    );
   if (!picking)
     return (
       <button
@@ -137,20 +143,24 @@ function BuyNow({ id }: { id: string }) {
     );
   return (
     <div className="mt-auto flex border border-wine-dark/40 text-wine-dark" role="group" aria-label={`Choose a size for ${piece.name}`}>
-      {piece.sizes.map((s) => (
-        <button
-          key={s}
-          onClick={() => {
-            add(piece, s);
-            setPicking(false);
-            setBagOpen(true);
-          }}
-          className="flex-1 py-3 text-[11px] transition-colors duration-300 hover:bg-wine-dark hover:text-bone md:py-3.5 md:text-[12px]"
-          aria-label={`Buy ${piece.name} in ${s}`}
-        >
-          {s}
-        </button>
-      ))}
+      {piece.sizes.map((s) => {
+        const ok = stock(piece.id, s).available;
+        return (
+          <button
+            key={s}
+            disabled={!ok}
+            onClick={() => {
+              add(piece, s);
+              setPicking(false);
+              setBagOpen(true);
+            }}
+            className="flex-1 py-3 text-[11px] transition-colors duration-300 hover:bg-wine-dark hover:text-bone disabled:cursor-not-allowed disabled:text-wine-dark/30 disabled:line-through disabled:hover:bg-transparent md:py-3.5 md:text-[12px]"
+            aria-label={ok ? `Buy ${piece.name} in ${s}` : `${piece.name} in ${s}, sold out`}
+          >
+            {s}
+          </button>
+        );
+      })}
       <button onClick={() => setPicking(false)} className="border-l border-wine-dark/40 px-3 text-[12px]" aria-label="Cancel">
         ×
       </button>

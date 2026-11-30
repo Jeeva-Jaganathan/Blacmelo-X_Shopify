@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useFetcher, useRouteLoaderData } from "react-router";
 import { CartForm } from "@shopify/hydrogen";
 import type { Product } from "~/blacmelo/data/products";
-import { catalogue } from "~/blacmelo/data/catalogue";
-import { pieceIdForHandle, variantFor, type ShopData } from "~/blacmelo/shopify";
+import { catalogue, type Piece } from "~/blacmelo/data/catalogue";
+import { liveCatalogue, pieceIdForHandle, stockFor, variantFor, type ShopData, type SizeStock } from "~/blacmelo/shopify";
 
 /**
  * The bag, backed by the real Shopify cart. Components keep the designer's interface
@@ -31,6 +31,12 @@ type Store = {
   toast: string | null;
   checkoutUrl: string | null;
   busy: boolean;
+  /** raw Shopify data, keyed by handle */
+  shop: ShopData;
+  /** every piece on sale in this storefront (see liveCatalogue) */
+  pieces: Piece[];
+  /** stock for one size of a piece */
+  stock: (pieceId: string, size: string) => SizeStock;
 };
 
 const StoreCtx = createContext<Store | null>(null);
@@ -46,13 +52,14 @@ function toItems(cart: any): BagItem[] {
     const m = l.merchandise ?? {};
     const handle = m.product?.handle ?? "";
     const piece = catalogue.find((p) => p.id === pieceIdForHandle(handle));
+    // designer cut-out when we have one, else the cart line's Shopify photo
     const size = m.selectedOptions?.find((o: any) => o.name.toLowerCase() === "size")?.value ?? m.title ?? "";
     return {
       key: l.id,
       id: piece?.id ?? handle,
       name: piece?.name ?? m.product?.title ?? "",
       colour: piece?.colour ?? "",
-      image: piece?.tight ?? m.image?.url ?? "",
+      image: piece?.tight ?? (m.image?.url ? `${m.image.url}${m.image.url.includes("?") ? "&" : "?"}width=300` : ""),
       size,
       price: Number(l.cost?.amountPerQuantity?.amount ?? m.price?.amount ?? 0),
       qty: l.quantity,
@@ -117,6 +124,8 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
   );
 
   const items = useMemo(() => toItems(cart), [cart]);
+  const pieces = useMemo(() => liveCatalogue(shop), [shop]);
+  const stock = useCallback((pieceId: string, size: string) => stockFor(shop, pieceId, size), [shop]);
 
   const value = useMemo<Store>(
     () => ({
@@ -130,8 +139,11 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
       toast,
       checkoutUrl: cart?.checkoutUrl ?? null,
       busy: fetcher.state !== "idle",
+      shop,
+      pieces,
+      stock,
     }),
-    [items, add, remove, bagOpen, toast, cart, fetcher.state]
+    [items, add, remove, bagOpen, toast, cart, fetcher.state, shop, pieces, stock]
   );
 
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
