@@ -109,6 +109,8 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
         action: "/cart",
       });
       say(`${p.name}, size ${size} added to your bag`);
+      // take them straight to the bag
+      setBagOpen(true);
     },
     [shop, fetcher, say]
   );

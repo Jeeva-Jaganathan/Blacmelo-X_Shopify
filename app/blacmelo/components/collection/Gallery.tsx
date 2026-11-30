@@ -4,141 +4,185 @@ export type GalleryShot = { src: string; srcSet?: string; photo: boolean; alt?: 
 
 /**
  * The product pictures, one at a time, like the old site's product page.
- * Phones: swipe sideways (native scroll-snap, so it follows the finger), dots and a counter below.
- * Desktop: thumbnails down the side, arrows on the picture, arrow keys, and a click opens it full screen.
+ * An endless loop: next on the last picture slides straight on to the first (a copy of each end
+ * sits beyond the other end, and the track jumps back once the slide finishes).
+ * Phones: drag/swipe sideways, dots below. Desktop: thumbnails, arrows on the picture, arrow keys.
+ * Pictures always fill their frame (no bars); the frame is 3:4 like the product photos.
  */
 export default function Gallery({ shots, name }: { shots: GalleryShot[]; name: string }) {
-  const track = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
-  const [full, setFull] = useState<number | null>(null);
   const n = shots.length;
+  const loop = n > 1;
+  // position on the track: 1..n are the real pictures, 0 and n+1 the copies at either end
+  const [pos, setPos] = useState(loop ? 1 : 0);
+  const [anim, setAnim] = useState(false);
+  const [drag, setDrag] = useState(0);
+  const moving = useRef(false);
+  const start = useRef<{ x: number; y: number; t: number; axis: "x" | "y" | null } | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+
+  const index = loop ? (pos - 1 + n) % n : 0;
+  const slides = loop ? [shots[n - 1], ...shots, shots[0]] : shots;
+
+  const settle = useCallback(() => {
+    moving.current = false;
+    setAnim(false);
+    setPos((p) => (p === 0 ? n : p === n + 1 ? 1 : p));
+  }, [n]);
 
   const go = useCallback(
-    (i: number, smooth = true) => {
-      const el = track.current;
-      if (!el || !n) return;
-      const next = (i + n) % n;
-      el.scrollTo({ left: next * el.clientWidth, behavior: smooth && !reduced() ? "smooth" : "auto" });
-      setIndex(next);
+    (to: number) => {
+      if (!loop || moving.current) return;
+      if (reduced()) {
+        setAnim(false);
+        setPos(((to % n) + n) % n + 1);
+        return;
+      }
+      moving.current = true;
+      setAnim(true);
+      setPos(to + 1); // to may be -1 or n: those land on the copies, then settle() jumps
     },
-    [n]
+    [loop, n]
   );
 
-  // follow the swipe
-  const onScroll = () => {
-    const el = track.current;
-    if (!el) return;
-    const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
-    if (i !== index) setIndex(Math.min(n - 1, Math.max(0, i)));
-  };
-
-  // keep the current picture in place when the window is resized
+  // a slide that never fires transitionend (tab hidden, etc.) must not lock the gallery
   useEffect(() => {
-    const onResize = () => go(index, false);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [go, index]);
+    if (!anim) return;
+    const t = setTimeout(settle, 700);
+    return () => clearTimeout(t);
+  }, [anim, pos, settle]);
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (!loop || moving.current || (e.pointerType === "mouse" && e.button !== 0)) return;
+    start.current = { x: e.clientX, y: e.clientY, t: performance.now(), axis: null };
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const s = start.current;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    const dy = e.clientY - s.y;
+    if (!s.axis) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      s.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (s.axis === "x") (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    }
+    if (s.axis === "x") setDrag(dx);
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const s = start.current;
+    start.current = null;
+    if (!s || s.axis !== "x") return setDrag(0);
+    const dx = e.clientX - s.x;
+    const width = stage.current?.clientWidth ?? 1;
+    const fast = Math.abs(dx) / Math.max(1, performance.now() - s.t) > 0.4;
+    setDrag(0);
+    if (Math.abs(dx) > width * 0.18 || (fast && Math.abs(dx) > 20)) go(dx < 0 ? index + 1 : index - 1);
+    else {
+      setAnim(true); // spring back
+      moving.current = true;
+    }
+  };
 
   if (!n) return null;
 
   return (
-    <div className="md:sticky md:top-[72px] md:grid md:h-[calc(100svh-72px)] md:self-start md:grid-cols-[76px_1fr] md:gap-3 md:p-3 lg:grid-cols-[88px_1fr]">
+    <div className="min-w-0 md:sticky md:top-[72px] md:flex md:h-[calc(100svh-72px)] md:gap-3 md:self-start md:p-3">
       {/* thumbnails (desktop) */}
-      <ul className="no-scrollbar hidden flex-col gap-2 overflow-y-auto md:flex" aria-label="Pictures">
-        {shots.map((s, i) => (
-          <li key={s.src}>
-            <button
-              onClick={() => go(i)}
-              aria-label={`Show picture ${i + 1} of ${n}`}
-              aria-current={i === index}
-              className={`relative block aspect-[3/4] w-full overflow-hidden bg-ash transition-opacity duration-300 ${
-                i === index ? "opacity-100 outline outline-1 outline-offset-2 outline-bone/70" : "opacity-45 hover:opacity-80"
-              }`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={s.src}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className={s.photo ? "absolute inset-0 h-full w-full object-cover" : "absolute inset-0 m-auto max-h-[80%] w-[78%] object-contain"}
-              />
-            </button>
-          </li>
-        ))}
-      </ul>
+      {loop && (
+        <ul className="no-scrollbar hidden w-[76px] shrink-0 flex-col gap-2 overflow-y-auto md:flex lg:w-[88px]" aria-label="Pictures">
+          {shots.map((s, i) => (
+            <li key={s.src + i}>
+              <button
+                onClick={() => go(i)}
+                aria-label={`Show picture ${i + 1} of ${n}`}
+                aria-current={i === index}
+                className={`relative block aspect-[3/4] w-full overflow-hidden bg-ash transition-opacity duration-300 ${
+                  i === index ? "opacity-100 outline outline-1 outline-offset-2 outline-bone/70" : "opacity-45 hover:opacity-80"
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={s.src} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      {/* the stage */}
-      <div className="group/stage relative min-h-0" aria-roledescription="carousel" aria-label={`${name} pictures`}>
+      {/* the stage: full width on phones; on desktop as tall as the screen, 3:4, next to the thumbnails */}
+      <div className="flex min-w-0 flex-1 items-start justify-center md:justify-start">
         <div
-          ref={track}
-          onScroll={onScroll}
+          ref={stage}
+          className="group/stage relative aspect-[3/4] w-full overflow-hidden bg-ash md:h-full md:max-h-full md:w-auto md:max-w-full"
+          aria-roledescription="carousel"
+          aria-label={`${name} pictures`}
           tabIndex={0}
           onKeyDown={(e) => {
             if (e.key === "ArrowRight") (e.preventDefault(), go(index + 1));
             if (e.key === "ArrowLeft") (e.preventDefault(), go(index - 1));
           }}
-          className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain outline-none [touch-action:pan-x_pan-y]"
         >
-          {shots.map((s, i) => (
-            <div
-              key={s.src}
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${i + 1} of ${n}`}
-              className="relative aspect-[3/4] w-full shrink-0 snap-center snap-always overflow-hidden bg-ash md:aspect-auto md:h-full"
-            >
-              <button onClick={() => setFull(i)} className="absolute inset-0 block cursor-zoom-in" aria-label={`Open picture ${i + 1} full screen`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={s.src}
-                  srcSet={s.srcSet}
-                  sizes="(min-width: 768px) 55vw, 100vw"
-                  alt={s.alt || `${name}, picture ${i + 1} of ${n}`}
-                  loading={i < 2 ? "eager" : "lazy"}
-                  decoding="async"
-                  draggable={false}
-                  className={
-                    s.photo
-                      ? "absolute inset-0 h-full w-full object-cover md:object-contain"
-                      : "absolute inset-0 m-auto max-h-[80%] w-[78%] object-contain"
-                  }
-                />
-              </button>
-            </div>
-          ))}
-        </div>
+          <div
+            className="flex h-full select-none [touch-action:pan-y]"
+            style={{
+              transform: `translate3d(calc(${-pos * 100}% + ${drag}px), 0, 0)`,
+              transition: anim ? "transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)" : "none",
+            }}
+            onTransitionEnd={(e) => e.target === e.currentTarget && settle()}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+          >
+            {slides.map((s, i) => {
+              const real = loop ? (i - 1 + n) % n : i;
+              const copy = loop && (i === 0 || i === n + 1);
+              return (
+                <div
+                  key={i}
+                  role={copy ? undefined : "group"}
+                  aria-roledescription={copy ? undefined : "slide"}
+                  aria-label={copy ? undefined : `${real + 1} of ${n}`}
+                  aria-hidden={copy || real !== index}
+                  className="relative h-full w-full shrink-0"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={s.src}
+                    srcSet={s.srcSet}
+                    sizes="(min-width: 768px) 45vw, 100vw"
+                    alt={copy ? "" : s.alt || `${name}, picture ${real + 1} of ${n}`}
+                    loading={i <= 2 || copy ? "eager" : "lazy"}
+                    decoding="async"
+                    draggable={false}
+                    className={
+                      s.photo
+                        ? "pointer-events-none absolute inset-0 h-full w-full object-cover"
+                        : "pointer-events-none absolute inset-0 m-auto max-h-[80%] w-[78%] object-contain"
+                    }
+                  />
+                </div>
+              );
+            })}
+          </div>
 
-        {n > 1 && (
-          <>
-            <Arrow dir="prev" onClick={() => go(index - 1)} />
-            <Arrow dir="next" onClick={() => go(index + 1)} />
-            <span className="pointer-events-none absolute right-3 top-3 bg-ink/55 px-2 py-1 text-[11px] tabular-nums text-bone backdrop-blur-sm">
-              {index + 1} / {n}
-            </span>
-          </>
-        )}
+          {loop && (
+            <>
+              <Arrow dir="prev" onClick={() => go(index - 1)} />
+              <Arrow dir="next" onClick={() => go(index + 1)} />
+              <span className="pointer-events-none absolute right-3 top-3 bg-ink/55 px-2 py-1 text-[11px] tabular-nums text-bone backdrop-blur-sm">
+                {index + 1} / {n}
+              </span>
+            </>
+          )}
+        </div>
       </div>
 
       {/* dots (phones) */}
-      {n > 1 && (
+      {loop && (
         <div className="flex items-center justify-center gap-1.5 py-3 md:hidden" aria-hidden>
           {shots.map((s, i) => (
-            <span key={s.src} className={`h-[3px] rounded-full transition-all duration-300 ${i === index ? "w-5 bg-bone" : "w-[6px] bg-bone/30"}`} />
+            <span key={s.src + i} className={`h-[3px] rounded-full transition-all duration-300 ${i === index ? "w-5 bg-bone" : "w-[6px] bg-bone/30"}`} />
           ))}
         </div>
-      )}
-
-      {full !== null && (
-        <Fullscreen
-          shots={shots}
-          name={name}
-          start={full}
-          onClose={(i) => {
-            setFull(null);
-            go(i, false);
-          }}
-        />
       )}
     </div>
   );
@@ -149,102 +193,14 @@ function Arrow({ dir, onClick }: { dir: "prev" | "next"; onClick: () => void }) 
     <button
       onClick={onClick}
       aria-label={dir === "prev" ? "Previous picture" : "Next picture"}
-      className={`absolute top-1/2 hidden size-11 -translate-y-1/2 place-items-center bg-ink/55 text-bone opacity-0 backdrop-blur-sm transition-opacity duration-300 hover:bg-ink/80 focus-visible:opacity-100 group-hover/stage:opacity-100 md:grid ${
-        dir === "prev" ? "left-3" : "right-3"
+      className={`absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center bg-ink/45 text-bone backdrop-blur-sm transition-opacity duration-300 hover:bg-ink/80 md:size-11 md:opacity-0 md:focus-visible:opacity-100 md:group-hover/stage:opacity-100 ${
+        dir === "prev" ? "left-2 md:left-3" : "right-2 md:right-3"
       }`}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
         <polyline points={dir === "prev" ? "15 18 9 12 15 6" : "9 18 15 12 9 6"} />
       </svg>
     </button>
-  );
-}
-
-/** Full screen: the same swipe, on black, pictures shown whole */
-function Fullscreen({ shots, name, start, onClose }: { shots: GalleryShot[]; name: string; start: number; onClose: (i: number) => void }) {
-  const track = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(start);
-  const n = shots.length;
-  const indexRef = useRef(start);
-  indexRef.current = index;
-
-  const go = useCallback(
-    (i: number) => {
-      const el = track.current;
-      if (!el) return;
-      const next = (i + n) % n;
-      el.scrollTo({ left: next * el.clientWidth, behavior: reduced() ? "auto" : "smooth" });
-      setIndex(next);
-    },
-    [n]
-  );
-
-  useEffect(() => {
-    const el = track.current;
-    if (el) el.scrollLeft = start * el.clientWidth;
-    el?.focus();
-    // capture first, so Escape closes this and not the product page under it
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopImmediatePropagation();
-        onClose(indexRef.current);
-      }
-      if (e.key === "ArrowRight") go(indexRef.current + 1);
-      if (e.key === "ArrowLeft") go(indexRef.current - 1);
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return (
-    <div role="dialog" aria-modal="true" aria-label={`${name}, full screen`} data-lenis-prevent className="fixed inset-0 z-[90] bg-ink">
-      <div
-        ref={track}
-        tabIndex={-1}
-        onScroll={() => {
-          const el = track.current;
-          if (el) setIndex(Math.min(n - 1, Math.max(0, Math.round(el.scrollLeft / Math.max(1, el.clientWidth)))));
-        }}
-        className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto outline-none"
-      >
-        {shots.map((s, i) => (
-          <div key={s.src} className="relative h-full w-full shrink-0 snap-center snap-always">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={s.src}
-              srcSet={s.srcSet}
-              sizes="100vw"
-              alt={s.alt || `${name}, picture ${i + 1} of ${n}`}
-              loading={Math.abs(i - start) < 2 ? "eager" : "lazy"}
-              decoding="async"
-              draggable={false}
-              className="absolute inset-0 h-full w-full object-contain"
-            />
-          </div>
-        ))}
-      </div>
-      <button
-        onClick={() => onClose(index)}
-        className="absolute right-4 top-4 grid size-11 place-items-center bg-ink/60 text-[20px] text-bone backdrop-blur-sm hover:bg-ink"
-        aria-label="Close full screen"
-      >
-        ×
-      </button>
-      {n > 1 && (
-        <>
-          <button onClick={() => go(index - 1)} aria-label="Previous picture" className="absolute left-4 top-1/2 hidden size-12 -translate-y-1/2 place-items-center bg-ink/60 text-bone hover:bg-ink md:grid">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><polyline points="15 18 9 12 15 6" /></svg>
-          </button>
-          <button onClick={() => go(index + 1)} aria-label="Next picture" className="absolute right-4 top-1/2 hidden size-12 -translate-y-1/2 place-items-center bg-ink/60 text-bone hover:bg-ink md:grid">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><polyline points="9 18 15 12 9 6" /></svg>
-          </button>
-          <p className="absolute bottom-5 left-1/2 -translate-x-1/2 text-[12px] tabular-nums text-bone/70">
-            {index + 1} / {n}
-          </p>
-        </>
-      )}
-    </div>
   );
 }
 

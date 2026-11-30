@@ -529,7 +529,7 @@ function ProductPage({ piece, onClose }: { piece: Piece; onClose: () => void }) 
         </button>
       </header>
 
-      <div className="md:grid md:grid-cols-[1.35fr_1fr]">
+      <div className="md:grid md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {/* pictures: swipe on phones; thumbnails, arrows and full screen on desktop */}
         <Gallery key={piece.id} shots={views} name={piece.name} />
 
