@@ -618,19 +618,26 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
             </p>
 
             {!soldOut && (
-              <div className="mb-4 flex items-center gap-4">
-                <span className="text-[12px] uppercase tracking-[0.16em] text-bone/60">Quantity</span>
-                <QtyStepper
-                  value={qty}
-                  min={1}
-                  label={piece.name}
-                  atMax={atMax}
-                  onChange={(n) => setQty(Math.max(1, left !== null ? Math.min(n, Math.max(1, left)) : n))}
-                />
-                {size && left === 0 ? (
-                  <span className="text-[12px] text-[#e0a46a]">All {chosen?.max} are in your bag</span>
-                ) : atMax ? (
-                  <span className="text-[12px] text-[#e0a46a]">Maximum stock available</span>
+              <div className="mb-4">
+                <div className="flex items-center gap-4">
+                  <span className="text-[12px] uppercase tracking-[0.16em] text-bone/60">Quantity</span>
+                  <QtyStepper
+                    value={qty}
+                    min={1}
+                    label={piece.name}
+                    atMax={atMax}
+                    onChange={(n) => setQty(Math.max(1, left !== null ? Math.min(n, Math.max(1, left)) : n))}
+                  />
+                </div>
+                {/* the real stock number, under the control, once they reach it */}
+                {size && chosen?.max != null && (left === 0 || atMax) ? (
+                  <p role="status" className="mt-2 text-[12px] text-[#e0a46a]">
+                    {left === 0
+                      ? `Maximum stock reached: only ${chosen.max} in stock, and all ${chosen.max} are in your bag`
+                      : chosen.max - left > 0
+                        ? `Maximum stock reached: only ${chosen.max} in stock (${chosen.max - left} already in your bag)`
+                        : `Maximum stock reached: only ${chosen.max} in stock`}
+                  </p>
                 ) : null}
               </div>
             )}

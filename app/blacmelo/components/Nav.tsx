@@ -66,11 +66,11 @@ function Runner() {
 export function BagIcon({ count, className = "" }: { count: number; className?: string }) {
   return (
     <span className={`relative inline-grid place-items-center ${className}`}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" className="size-[22px]" aria-hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" className="size-[28px] md:size-[30px]" aria-hidden>
         <path d="M4.5 8.5h15l-1 12h-13l-1-12Z" strokeLinejoin="round" />
         <path d="M8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5" />
       </svg>
-      <span className="absolute left-1/2 top-[57%] -translate-x-1/2 -translate-y-1/2 text-[9px] font-medium tabular-nums leading-none">{count > 0 ? count : ""}</span>
+      <span className="absolute left-1/2 top-[58%] -translate-x-1/2 -translate-y-1/2 text-[11px] font-medium tabular-nums leading-none">{count > 0 ? count : ""}</span>
     </span>
   );
 }
@@ -414,7 +414,7 @@ function Bag() {
                               Remove
                             </button>
                           </div>
-                          {atMax && <p className="mt-2 text-[11px] text-[#e0a46a]">Maximum stock available ({max})</p>}
+                          {atMax && <p className="mt-2 text-[12px] text-[#e0a46a]">Maximum stock reached: only {max} in stock</p>}
                         </>
                       );
                     })()}

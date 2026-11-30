@@ -3,7 +3,7 @@ import { useFetcher, useRouteLoaderData } from "react-router";
 import { CartForm } from "@shopify/hydrogen";
 import type { Product } from "~/blacmelo/data/products";
 import { catalogue, type Piece } from "~/blacmelo/data/catalogue";
-import { liveCatalogue, pieceIdForHandle, quantityOf, sized, stockFor, variantFor, type ShopData, type SizeStock } from "~/blacmelo/shopify";
+import { handleFor, liveCatalogue, pieceIdForHandle, quantityOf, sized, stockFor, variantFor, type ShopData, type SizeStock } from "~/blacmelo/shopify";
 
 /**
  * The bag, backed by the real Shopify cart. Components keep the designer's interface
@@ -88,10 +88,14 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fetcher = useFetcher<{ cart?: any; errors?: any[] }>();
 
+  // set while a change we made is on its way to Shopify: the bag shows it already,
+  // and an older cart arriving from the root loader mustn't overwrite it
+  const pending = useRef(false);
+
   // the cart arrives deferred from the root loader
   useEffect(() => {
     let live = true;
-    Promise.resolve(root?.cart).then((c) => live && c !== undefined && setCart(c));
+    Promise.resolve(root?.cart).then((c) => live && c !== undefined && !pending.current && setCart(c));
     return () => {
       live = false;
     };
@@ -99,7 +103,9 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
 
   // every cart mutation returns the updated cart
   useEffect(() => {
-    if (fetcher.state === "idle" && fetcher.data?.cart) setCart(fetcher.data.cart);
+    if (fetcher.state !== "idle") return;
+    if (fetcher.data?.cart) setCart(fetcher.data.cart);
+    pending.current = false;
   }, [fetcher.state, fetcher.data]);
 
   const say = useCallback((msg: string) => {
@@ -130,6 +136,32 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
           return say(`Maximum stock available: all ${max} are already in your bag`);
         }
       }
+      // show it in the bag straight away; Shopify's answer replaces this a moment later
+      const handle = handleFor(p.id);
+      const sp = shop[handle];
+      pending.current = true;
+      setCart((c: any) => {
+        const nodes: any[] = c?.lines?.nodes ?? [];
+        const existing = nodes.find((l) => l.merchandise?.id === v.variantId);
+        const next = existing
+          ? nodes.map((l) => (l === existing ? { ...l, quantity: l.quantity + n } : l))
+          : [
+              ...nodes,
+              {
+                id: `pending-${v.variantId}`,
+                quantity: n,
+                cost: { amountPerQuantity: { amount: String(sp?.price ?? p.price) } },
+                merchandise: {
+                  id: v.variantId,
+                  title: size,
+                  selectedOptions: [{ name: "Size", value: size }],
+                  image: sp?.images[0] ? { url: sp.images[0].url } : null,
+                  product: { handle, title: sp?.title ?? p.name },
+                },
+              },
+            ];
+        return { ...(c ?? {}), lines: { ...(c?.lines ?? {}), nodes: next } };
+      });
       fetcher.submit(cartInput(CartForm.ACTIONS.LinesAdd, { lines: [{ merchandiseId: v.variantId, quantity: n }] }), {
         method: "POST",
         action: "/cart",
@@ -156,6 +188,8 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
         say(`Maximum stock available: ${max}`);
       }
       if (n === line.qty) return;
+      if (key.startsWith("pending-")) return; // still being added; Shopify hasn't given it an id yet
+      pending.current = true;
       setCart((c: any) =>
         c
           ? {
@@ -179,6 +213,8 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
       setCart((c: any) =>
         c ? { ...c, lines: { ...c.lines, nodes: c.lines.nodes.filter((l: any) => l.id !== key) } } : c
       );
+      if (key.startsWith("pending-")) return;
+      pending.current = true;
       fetcher.submit(cartInput(CartForm.ACTIONS.LinesRemove, { lineIds: [key] }), { method: "POST", action: "/cart" });
     },
     [fetcher]
