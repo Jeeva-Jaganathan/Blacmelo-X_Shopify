@@ -16,12 +16,9 @@ import hoverMenuStyles from '~/styles/components/menus/hover-menu.css?url';
 import mobileMenuStyles from '~/styles/components/menus/mobile-menu.css?url';
 import cartStyles from '~/styles/components/cart/cart.css?url';
 import recentlyViewedStyles from '~/styles/components/recently-viewed.css?url';
-import currencySwitcherStyles from '~/styles/components/currency-switcher.css?url';
 import { PageLayout } from '~/components/PageLayout';
 import { LenisProvider } from '~/components/smooth-scroll/LenisProvider';
-import { CurrencySwitcher } from '~/components/CurrencySwitcher';
 import { CurrencyProvider } from '~/context/CurrencyContext';
-import { RegionSelectorModal } from '~/components/RegionSelectorModal';
 import {Outlet, useRouteLoaderData} from 'react-router';
 import type {RootLoader} from '~/root';
 
@@ -46,7 +43,6 @@ export function links() {
     {rel: 'stylesheet', href: mobileMenuStyles},
     {rel: 'stylesheet', href: cartStyles},
     {rel: 'stylesheet', href: recentlyViewedStyles},
-    {rel: 'stylesheet', href: currencySwitcherStyles},
   ];
 }
 
@@ -69,8 +65,6 @@ export default function LegacyLayout() {
         >
           <Outlet />
         </PageLayout>
-        <CurrencySwitcher />
-        <RegionSelectorModal />
       </LenisProvider>
     </CurrencyProvider>
   );
