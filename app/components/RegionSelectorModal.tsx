@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { useCurrency } from '~/context/CurrencyContext';
 
 const SUPPORTED_CURRENCIES = [
-  { code: 'INR', label: 'Indian Rupee', country: 'INDIA' },
+  { code: 'AED', label: 'UAE Dirham', country: 'UNITED ARAB EMIRATES' },
   { code: 'USD', label: 'US Dollar', country: 'UNITED STATES' },
+  { code: 'INR', label: 'Indian Rupee', country: 'INDIA' },
 ];
 
 export function RegionSelectorModal() {

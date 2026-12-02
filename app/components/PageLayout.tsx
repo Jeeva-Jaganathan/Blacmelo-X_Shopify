@@ -7,7 +7,7 @@ import type {
   HeaderQuery,
 } from 'storefrontapi.generated';
 import { Aside, useAside } from '~/components/Aside';
-import DesignFooter from '~/blacmelo/components/sections/Footer';
+import { Footer } from '~/components/layout/Footer';
 import { Header } from '~/components/layout/Header';
 import { WhatsAppFloatingIcon } from '~/components/WhatsAppFloatingIcon';
 import { DynamicAnnouncementBar } from '~/components/DynamicAnnouncementBar';
@@ -71,8 +71,11 @@ export function PageLayout({
         />
       )}
       <main style={{ margin: 0, padding: 0, width: '100%' }}>{children}</main>
-      {/* the new site's footer, same as the homepage */}
-      <DesignFooter />
+      <Suspense fallback={null}>
+        <Await resolve={footer}>
+          {(footerData) => footerData && <Footer footer={footerData} />}
+        </Await>
+      </Suspense>
       <WhatsAppFloatingIcon />
     </Aside.Provider>
   );

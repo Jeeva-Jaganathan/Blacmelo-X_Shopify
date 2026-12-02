@@ -6,9 +6,6 @@
 @import 'tailwindcss';
 
 @import "tw-animate-css";
-@import "@fontsource-variable/archivo/wdth.css";
-@import "@fontsource-variable/bodoni-moda/opsz.css";
-@import "@fontsource-variable/bodoni-moda/opsz-italic.css";
 
 /*---break---
  */
@@ -79,51 +76,4 @@
     --color-sidebar-border: var(--sidebar-border);
 
     --color-sidebar-ring: var(--sidebar-ring);
-}
-
-
-/*---break---
- */
-
-/* BLACMELO colours, so the new site's footer (app/blacmelo/components/sections/Footer.tsx) renders the same here */
-@theme {
-  --color-ink: #080808;
-  --color-charcoal: #171717;
-  --color-wine: #721f3a;
-  --color-wine-dark: #4a0e1b;
-  --color-bone: #eae7e2;
-}
-
-.bm-footer {
-  font-family: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
-  font-variation-settings: "wdth" 100;
-  -webkit-font-smoothing: antialiased;
-}
-/* The old site's element styles (reset.css: h2, p, a, ul, li) are unlayered and would beat the footer's
-   Tailwind classes; revert-layer hands these elements back to the Tailwind layers. */
-.bm-footer :where(h2, h3, p, a, ul, li, span, nav) {
-  font-size: revert-layer;
-  line-height: revert-layer;
-  font-weight: revert-layer;
-  margin: revert-layer;
-  padding: revert-layer;
-  color: revert-layer;
-  opacity: revert-layer;
-  text-decoration: revert-layer;
-  letter-spacing: revert-layer;
-  text-transform: revert-layer;
-}
-.bm-footer a:hover {
-  opacity: revert-layer;
-}
-.bm-footer .serif {
-  font-family: "Bodoni Moda Variable", Didot, "Bodoni 72", Georgia, serif;
-  font-optical-sizing: auto;
-}
-.bm-footer .wordmark {
-  font-variation-settings: "wdth" 125;
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  line-height: 0.76;
-  text-transform: uppercase;
 }
