@@ -512,7 +512,7 @@ function JacketBand() {
 
 /**
  * The product page: opens over the collection, full screen. Pictures on the left (the lookbook first),
- * the piece on the right: name, price, size, then Add to bag and Buy now.
+ * the piece on the right: name, price, size, then Add to bag.
  */
 function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => void; onOpen: (p: Piece) => void }) {
   const { add, setBagOpen, count, stock, inBag, pieces } = useStore();
@@ -554,13 +554,12 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
   const left = chosen?.max != null && chosen.variantId ? Math.max(0, chosen.max - inBag(chosen.variantId)) : null;
   const atMax = left !== null && qty >= left;
 
-  const buy = (then?: () => void) => {
+  const buy = () => {
     if (soldOut) return;
     if (!size) return setError(true);
     if (!chosen?.available || left === 0) return;
     add(piece, size, left !== null ? Math.min(qty, left) : qty);
     setQty(1);
-    then?.();
   };
 
   return (
@@ -682,20 +681,12 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
                   Sold out
                 </button>
               ) : (
-                <>
-                  <button
-                    onClick={() => buy()}
-                    className="border border-bone/50 py-4 text-[12px] uppercase tracking-[0.18em] transition-colors duration-500 hover:border-bone hover:bg-bone hover:text-ink"
-                  >
-                    Add to bag
-                  </button>
-                  <button
-                    onClick={() => buy(() => setBagOpen(true))}
-                    className="bg-wine-dark py-4 text-[12px] uppercase tracking-[0.18em] text-bone transition-colors duration-500 hover:bg-wine"
-                  >
-                    Buy now
-                  </button>
-                </>
+                <button
+                  onClick={() => buy()}
+                  className="bg-wine-dark py-4 text-[12px] uppercase tracking-[0.18em] text-bone transition-colors duration-500 hover:bg-wine"
+                >
+                  Add to bag
+                </button>
               )}
             </div>
 
