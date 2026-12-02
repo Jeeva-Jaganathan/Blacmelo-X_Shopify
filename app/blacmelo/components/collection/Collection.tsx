@@ -11,6 +11,7 @@ import { BagIcon, QtyStepper } from "../Nav";
 import { markViewed, recentIds } from "~/blacmelo/recent";
 import { COLLECTION_HASH, closeCollection, collectionFilter, openSignature, takePendingProduct, type CollectionFilter } from "./route";
 import { handleFor } from "~/blacmelo/shopify";
+import { productInfo, sizeChartFor, type InfoBlock, type Unit } from "~/blacmelo/productInfo";
 
 type Sort = "featured" | "low" | "high";
 const SORT_LABEL: Record<Sort, string> = { featured: "Featured", low: "Price, low to high", high: "Price, high to low" };
@@ -511,7 +512,7 @@ function JacketBand() {
 
 /**
  * The product page: opens over the collection, full screen. Pictures on the left (the lookbook first),
- * the piece on the right: name, price, size, then Add to bag and Buy now.
+ * the piece on the right: name, price, size, then Add to bag.
  */
 function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => void; onOpen: (p: Piece) => void }) {
   const { add, setBagOpen, count, stock, inBag, pieces } = useStore();
@@ -519,6 +520,7 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
   const [qty, setQty] = useState(1);
   const [error, setError] = useState(false);
   const [recent, setRecent] = useState<Piece[]>([]);
+  const [guide, setGuide] = useState(false);
 
   // remember this piece; show the others seen before it
   useEffect(() => {
@@ -552,13 +554,12 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
   const left = chosen?.max != null && chosen.variantId ? Math.max(0, chosen.max - inBag(chosen.variantId)) : null;
   const atMax = left !== null && qty >= left;
 
-  const buy = (then?: () => void) => {
+  const buy = () => {
     if (soldOut) return;
     if (!size) return setError(true);
     if (!chosen?.available || left === 0) return;
     add(piece, size, left !== null ? Math.min(qty, left) : qty);
     setQty(1);
-    then?.();
   };
 
   return (
@@ -607,8 +608,16 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
 
             <div className="mt-8 flex items-baseline justify-between text-[12px] uppercase tracking-[0.16em]">
               <span className="text-bone/60">Size</span>
-              <span className="normal-case tracking-normal text-bone/45">Oversized fit — take your usual size</span>
+              <button
+                type="button"
+                onClick={() => setGuide((g) => !g)}
+                aria-expanded={guide}
+                className="normal-case tracking-normal text-bone/60 underline decoration-bone/30 underline-offset-4 hover:text-bone"
+              >
+                {guide ? "Hide size guide" : "Size guide"}
+              </button>
             </div>
+            {guide && <SizeGuide piece={piece} />}
             <div
               className="mt-3 grid border-l border-t border-bone/20"
               style={{ gridTemplateColumns: `repeat(${piece.sizes.length}, minmax(0, 1fr))` }}
@@ -672,27 +681,16 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
                   Sold out
                 </button>
               ) : (
-                <>
-                  <button
-                    onClick={() => buy()}
-                    className="border border-bone/50 py-4 text-[12px] uppercase tracking-[0.18em] transition-colors duration-500 hover:border-bone hover:bg-bone hover:text-ink"
-                  >
-                    Add to bag
-                  </button>
-                  <button
-                    onClick={() => buy(() => setBagOpen(true))}
-                    className="bg-wine-dark py-4 text-[12px] uppercase tracking-[0.18em] text-bone transition-colors duration-500 hover:bg-wine"
-                  >
-                    Buy now
-                  </button>
-                </>
+                <button
+                  onClick={() => buy()}
+                  className="bg-wine-dark py-4 text-[12px] uppercase tracking-[0.18em] text-bone transition-colors duration-500 hover:bg-wine"
+                >
+                  Add to bag
+                </button>
               )}
             </div>
 
-            <ul className="mt-8 divide-y divide-bone/10 border-y border-bone/10 text-[13px] text-bone/60">
-              <li className="flex justify-between py-3"><span>Shipping</span><span>Calculated at checkout</span></li>
-              <li className="flex justify-between py-3"><span>Size swaps</span><span>Free</span></li>
-            </ul>
+            <InfoRows key={piece.id} piece={piece} />
           </div>
         </div>
       </div>
@@ -700,6 +698,119 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
       {recent.length > 0 && <Row title="Recently viewed" pieces={recent} onOpen={onOpen} />}
       {similar.length > 0 && <Row title="Explore similar" pieces={similar} onOpen={onOpen} />}
 
+    </div>
+  );
+}
+
+/** Product Details, Fit, Fabric Care, Shipping & Returns: a two-column grid of rows that open in place */
+function InfoRows({ piece }: { piece: Piece }) {
+  const info = piece.info ?? productInfo({}, piece.category, piece.description);
+  const rows = [
+    { key: "details", title: "Product details", blocks: info.details },
+    { key: "fit", title: "Fit", blocks: info.fit },
+    { key: "care", title: "Fabric care", blocks: info.care },
+    { key: "shipping", title: "Shipping & returns", blocks: info.shipping },
+  ].filter((r) => r.blocks.length > 0);
+  const [open, setOpen] = useState<string | null>(null);
+
+  return (
+    <div className="mt-8 grid items-start gap-x-8 sm:grid-cols-2">
+      {rows.map((r) => {
+        const isOpen = open === r.key;
+        const id = `info-${r.key}`;
+        return (
+          <div key={r.key} className="border-b border-bone/15 first:border-t sm:[&:nth-child(2)]:border-t">
+            <h3>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={id}
+                onClick={() => setOpen(isOpen ? null : r.key)}
+                className="flex w-full items-center gap-4 py-5 text-left text-[12px] font-medium uppercase tracking-[0.16em] text-bone/85 hover:text-bone"
+              >
+                <span aria-hidden className={`relative block size-3 shrink-0 transition-transform duration-300 ${isOpen ? "rotate-45" : ""}`}>
+                  <span className="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-current" />
+                  <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-current" />
+                </span>
+                {r.title}
+              </button>
+            </h3>
+            {isOpen && (
+              <div id={id} className="pb-5 pl-7 text-[13px] leading-relaxed text-bone/65">
+                <Blocks blocks={r.blocks} />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Blocks({ blocks }: { blocks: InfoBlock[] }) {
+  return (
+    <div className="space-y-3">
+      {blocks.map((b, i) =>
+        b.kind === "p" ? (
+          <p key={i}>{b.text}</p>
+        ) : (
+          <ul key={i} className="list-disc space-y-1 pl-4 marker:text-bone/35">
+            {b.items.map((item, j) => (
+              <li key={j}>{item}</li>
+            ))}
+          </ul>
+        ),
+      )}
+    </div>
+  );
+}
+
+/** The size chart for this kind of piece, in cm or inches */
+function SizeGuide({ piece }: { piece: Piece }) {
+  const chart = sizeChartFor(piece.category);
+  const [unit, setUnit] = useState<Unit>("cm");
+  const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+  return (
+    <div className="mt-3 border border-bone/15 p-4">
+      <div className="flex items-center justify-between">
+        <p className="text-[11px] uppercase tracking-[0.16em] text-bone/60">{chart.title} · size chart</p>
+        <div className="flex text-[11px] uppercase tracking-[0.12em]" role="group" aria-label="Units">
+          {(["cm", "in"] as const).map((u) => (
+            <button
+              key={u}
+              type="button"
+              aria-pressed={unit === u}
+              onClick={() => setUnit(u)}
+              className={`px-2 py-1 ${unit === u ? "bg-bone text-ink" : "text-bone/60 hover:text-bone"}`}
+            >
+              {u === "cm" ? "CM" : "Inch"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="no-scrollbar mt-3 overflow-x-auto">
+        <table className="w-full min-w-max text-left text-[12px] tabular-nums">
+          <thead>
+            <tr className="border-b border-bone/15 text-bone/50">
+              <th className="py-2 pr-4 font-normal">Size</th>
+              {chart.columns.map((c) => (
+                <th key={c} className="py-2 pr-4 font-normal">{c}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {chart.rows.map((r) => (
+              <tr key={r.size} className={`border-b border-bone/10 ${piece.sizes.includes(r.size) ? "text-bone/85" : "text-bone/40"}`}>
+                <td className="py-2 pr-4">{r.size}</td>
+                {(unit === "in" && r.in ? r.in : r.cm).map((v, i) => (
+                  <td key={i} className="py-2 pr-4">{fmt(v)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {chart.note && <p className="mt-3 text-[11px] text-bone/45">{chart.note}</p>}
     </div>
   );
 }

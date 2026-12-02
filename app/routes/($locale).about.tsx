@@ -41,10 +41,10 @@ export default function About() {
         <div className="about-story-content">
           <h2 className="about-section-title">THE STORY</h2>
           <p className="about-section-text">
-            Founded in 2024, BLACMELO was born in the heart of Dubai, UAE—a city that defines the pinnacle of global luxury and innovation. Our journey began with a singular, personal quest: to find the 'missing piece' in the contemporary wardrobe. Our founder sought to bridge the gap between high-fashion artistry and the effortless minimalism required for modern life.
+            Founded in 2024, BLACMELO was born in India—a country with a deep heritage of craft, textiles and bold design. Our journey began with a singular, personal quest: to find the 'missing piece' in the contemporary wardrobe. Our founder sought to bridge the gap between high-fashion artistry and the effortless minimalism required for modern life.
           </p>
           <p className="about-section-text">
-            The inspiration for BLACMELO came during a moment of reflection in the Dubai desert. The stark contrast between the vast, bold landscape and the serene silence of the dunes sparked a vision for a brand that didn't just follow trends but set a new standard for intuitive luxury.
+            The inspiration for BLACMELO came during a moment of reflection in the Indian desert. The stark contrast between the vast, bold landscape and the serene silence of the dunes sparked a vision for a brand that didn't just follow trends but set a new standard for intuitive luxury.
           </p>
         </div>
       </section>

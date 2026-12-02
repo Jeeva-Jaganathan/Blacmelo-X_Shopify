@@ -150,9 +150,7 @@ export default function Contact() {
             <div className="contact-info-item">
               <h3 className="contact-info-title">ADDRESS</h3>
               <p className="contact-info-text">
-                Al Meydan Road, 6th Floor<br />
-                Meydan Grandstand<br />
-                Dubai, UAE
+                India
               </p>
             </div>
 

@@ -5,6 +5,7 @@
  */
 import { type Product } from "./products";
 import { hoodies } from "./hoodies";
+import type { ProductInfo } from "../productInfo";
 
 export type Category = "tees" | "hoodies" | "pants" | "jackets";
 
@@ -24,6 +25,8 @@ export type Piece = Product & {
   compareAt?: number | null;
   /** every size is sold out in Shopify */
   soldOut?: boolean;
+  /** Product Details / Fit / Fabric Care / Shipping & Returns, from Shopify metafields */
+  info?: ProductInfo;
 };
 
 export const CATEGORIES: { key: Category; label: string; plural: string }[] = [
