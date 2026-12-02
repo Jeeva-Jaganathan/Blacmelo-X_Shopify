@@ -1,13 +1,14 @@
 
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useRef } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { STORE_INFO } from "~/lib/storeInfo";
 import { useSmooth } from "../providers/SmoothScroll";
 import { openCollection } from "../collection/route";
 
-if (typeof window !== "undefined") gsap.registerPlugin(useGSAP);
+if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 type FooterLink = { label: string; href: string };
 
@@ -26,7 +27,7 @@ const COLS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Explore",
     links: [
-      { label: "Home", href: "#top" },
+      { label: "Home", href: "/" },
       { label: "Shop", href: "/collections/all" },
       { label: "About Us", href: "/about" },
       { label: "Contact Us", href: "/contact" },
@@ -48,6 +49,8 @@ const SOCIAL_LINKS: FooterLink[] = [
 
 export default function Footer() {
   const { scrollTo } = useSmooth();
+  // the homepage has smooth scrolling and a #top; the other pages (old shell) scroll natively
+  const onHome = /^\/([a-z]{2}-[a-z]{2}\/?)?$/i.test(useLocation().pathname);
   const root = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -74,6 +77,9 @@ export default function Footer() {
     if (href === "#collection") {
       e.preventDefault();
       openCollection();
+    } else if (href === "#top" && !onHome) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (href.startsWith("#") && href.length > 1) {
       e.preventDefault();
       scrollTo(href);
@@ -102,7 +108,7 @@ export default function Footer() {
   };
 
   return (
-    <footer ref={root} id="club" className="relative overflow-hidden bg-ink pt-[18vh]">
+    <footer ref={root} id="club" className="bm-footer relative overflow-hidden bg-ink pt-[18vh] text-bone">
       <div className="grid grid-cols-12 gap-x-[2vw] gap-y-16 px-[5vw] md:px-[4vw]">
         <div className="col-span-12 md:col-span-5">
           <h2 className="serif text-[clamp(2.4rem,4.4vw,4.4rem)] italic leading-[1]">Join the BLACMELO Club</h2>
