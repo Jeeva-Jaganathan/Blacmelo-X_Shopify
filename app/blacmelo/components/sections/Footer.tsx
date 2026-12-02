@@ -26,8 +26,8 @@ const COLS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Explore",
     links: [
-      { label: "Home", href: "/" },
-      { label: "Shop", href: "#collection" },
+      { label: "Home", href: "#top" },
+      { label: "Shop", href: "/collections/all" },
       { label: "About Us", href: "/about" },
       { label: "Contact Us", href: "/contact" },
       { label: "FAQ", href: "/faq" },
@@ -74,9 +74,6 @@ export default function Footer() {
     if (href === "#collection") {
       e.preventDefault();
       openCollection();
-    } else if (href === "#top") {
-      e.preventDefault();
-      scrollTo(0);
     } else if (href.startsWith("#") && href.length > 1) {
       e.preventDefault();
       scrollTo(href);

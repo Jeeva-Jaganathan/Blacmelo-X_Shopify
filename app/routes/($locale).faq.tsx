@@ -1,7 +1,12 @@
 import { type MetaFunction } from 'react-router';
 import { useState } from 'react';
 import banner3 from '~/assets/banner_images/3.jpeg';
+import aboutContactStyles from '~/styles/pages/about-contact.css?url';
 import { STORE_INFO } from '~/lib/storeInfo';
+
+export const links = () => [
+  { rel: 'stylesheet', href: aboutContactStyles },
+];
 
 export const meta: MetaFunction = () => {
   return [

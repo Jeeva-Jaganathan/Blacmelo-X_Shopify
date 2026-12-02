@@ -1,111 +1,401 @@
-import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
-import type { MetaFunction } from "react-router";
-import { useStore } from "~/blacmelo/components/providers/Store";
-import { openProduct } from "~/blacmelo/components/collection/route";
-import { CATEGORIES } from "~/blacmelo/data/catalogue";
-import { formatPrice } from "~/blacmelo/data/products";
+import {
+  useLoaderData,
+  useNavigate,
+  useSearchParams,
+} from 'react-router';
+import { useState, useRef, useEffect } from 'react';
+// @ts-ignore
+import type { Route } from './+types/search';
+import { Analytics, Image, Money } from '@shopify/hydrogen';
+import { Search as SearchIcon, Plus, X } from 'lucide-react';
+import searchStyles from '~/styles/pages/search.css?url';
+import { isPrivateExclusive, isClubExclusive } from '~/lib/productExclusivity';
+import { AddToCartButton } from '~/components/AddToCartButton';
+import { ProductCard } from '~/components/ProductCard';
 
-export const meta: MetaFunction = () => [{ title: "BLACMELO | Search" }];
+export const links = () => [
+  { rel: 'stylesheet', href: searchStyles },
+];
+
+export const meta: Route.MetaFunction = () => {
+  return [{ title: `BLACMELO | Search` }];
+};
+
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const url = new URL(request.url);
+  const searchTerm = url.searchParams.get('q') || '';
+  const collectionHandle = url.searchParams.get('collection') || 'all';
+  const { storefront } = context;
+
+  let products: any[] = [];
+  let collectionsResult: any[] = [];
+  let totalProducts = 0;
+
+  try {
+    // Fetch all products and collections
+    const { products: productConnection, collections: collectionConnection } = await storefront.query(ALL_PRODUCTS_AND_COLLECTIONS_QUERY, {
+      variables: {
+        first: 250,
+      },
+    });
+
+    products = (productConnection?.nodes || []).filter((product: any) => {
+        return !isPrivateExclusive(product) && !isClubExclusive(product);
+    });
+    collectionsResult = collectionConnection?.nodes || [];
+
+
+
+    // Apply search filter if search term exists
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase().trim();
+      products = products.filter((product: any) => {
+        // Search in title
+        if (product.title?.toLowerCase().includes(term)) return true;
+
+        // Search in description
+        if (product.description?.toLowerCase().includes(term)) return true;
+
+        // Search in vendor
+        if (product.vendor?.toLowerCase().includes(term)) return true;
+
+        // Search in product type
+        if (product.productType?.toLowerCase().includes(term)) return true;
+
+        // Search in tags
+        if (product.tags?.some((tag: string) => tag.toLowerCase().includes(term))) return true;
+
+        // Search in variant titles
+        if (product.variants?.nodes?.some((variant: any) =>
+          variant.title?.toLowerCase().includes(term)
+        )) return true;
+
+        return false;
+      });
+
+
+    }
+
+    // Apply collection filter
+    if (collectionHandle !== 'all') {
+      products = products.filter((product: any) => {
+        return product.collections?.nodes?.some((c: any) => c.handle === collectionHandle);
+      });
+
+    }
+
+    totalProducts = products.length;
+  } catch (error) {
+    console.error('Search error:', error);
+    // Return empty results on error
+    products = [];
+    collectionsResult = [];
+    totalProducts = 0;
+  }
+
+  return {
+    searchTerm,
+    collectionHandle,
+    products,
+    collections: collectionsResult,
+    totalProducts,
+  };
+}
 
 /**
- * Search, in the new design: looks through everything on sale (the same pieces as the collection)
- * and opens a result in the collection's product view.
+ * Renders the /search route - REPRESENT Design System
  */
 export default function SearchPage() {
-  const [params, setParams] = useSearchParams();
-  const [q, setQ] = useState(params.get("q") ?? "");
-  const { pieces } = useStore();
+  const { searchTerm, collectionHandle, products, collections, totalProducts } = useLoaderData<typeof loader>();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [localSearchTerm, setLocalSearchTerm] = useState(searchTerm || '');
+  const [selectedCollection, setSelectedCollection] = useState<string | null>(
+    collectionHandle === 'all' ? null : collectionHandle
+  );
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const term = q.trim().toLowerCase();
-  const results = useMemo(() => {
-    if (!term) return pieces;
-    return pieces.filter((p) => {
-      const cat = CATEGORIES.find((c) => c.key === p.category);
-      return [p.name, p.colour, p.description, p.note, cat?.label, cat?.plural]
-        .filter(Boolean)
-        .some((s) => String(s).toLowerCase().includes(term));
-    });
-  }, [pieces, term]);
+  // Live search with debounce
+  useEffect(() => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
 
-  const update = (v: string) => {
-    setQ(v);
-    setParams(v.trim() ? { q: v.trim() } : {}, { replace: true, preventScrollReset: true });
+    searchTimeoutRef.current = setTimeout(() => {
+      const params = new URLSearchParams();
+      if (localSearchTerm.trim()) params.set('q', localSearchTerm.trim());
+      if (selectedCollection) params.set('collection', selectedCollection);
+      navigate(`/search?${params.toString()}`, { replace: true });
+    }, 300); // 300ms debounce
+
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, [localSearchTerm, selectedCollection, navigate]);
+
+  const handleClearSearch = () => {
+    setLocalSearchTerm('');
+    const params = new URLSearchParams();
+    if (selectedCollection) params.set('collection', selectedCollection);
+    navigate(`/search?${params.toString()}`);
+  };
+
+  const handleCollectionToggle = (handle: string) => {
+    const updatedCollection = selectedCollection === handle ? null : handle;
+    setSelectedCollection(updatedCollection);
+    const params = new URLSearchParams();
+    if (localSearchTerm.trim()) params.set('q', localSearchTerm.trim());
+    if (updatedCollection) params.set('collection', updatedCollection);
+    navigate(`/search?${params.toString()}`);
   };
 
   return (
-    <div className="px-[5vw] pb-[12vh] pt-36 md:px-[4vw] md:pt-44">
-      <p className="text-[11px] uppercase tracking-[0.2em] text-bone/45">Search</p>
-      <h1 className="serif mt-4 text-[clamp(2.6rem,6vw,5.6rem)] italic leading-[0.95]">Find your piece</h1>
-
-      <form role="search" onSubmit={(e) => e.preventDefault()} className="mt-10 max-w-2xl">
-        <label htmlFor="search-q" className="sr-only">
-          Search products
-        </label>
-        <div className="flex border-b border-bone/30 transition-colors focus-within:border-bone">
-          <input
-            id="search-q"
-            type="search"
-            value={q}
-            onChange={(e) => update(e.target.value)}
-            placeholder="Hoodie, black, jacket…"
-            autoComplete="off"
-            autoFocus
-            className="flex-1 bg-transparent py-3 text-[18px] outline-none placeholder:text-bone/30"
-          />
-          {q && (
-            <button type="button" onClick={() => update("")} className="pl-4 text-[13px] text-bone/60 hover:text-bone">
-              Clear
-            </button>
-          )}
-        </div>
-      </form>
-
-      <p className="mt-8 text-[13px] text-bone/50" aria-live="polite">
-        {term ? `${results.length} ${results.length === 1 ? "result" : "results"} for “${q.trim()}”` : `${results.length} pieces`}
-      </p>
-
-      {results.length === 0 ? (
-        <div className="mt-16">
-          <p className="serif text-3xl italic">Nothing matches that yet.</p>
-          <button onClick={() => update("")} className="mt-6 border-b border-bone/40 pb-1 text-[13px] hover:border-bone">
-            See every piece
-          </button>
-        </div>
-      ) : (
-        <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-4 xl:grid-cols-4">
-          {results.map((p) => {
-            const img = p.media?.[0];
-            return (
-              <li key={p.id}>
-                <button onClick={() => openProduct(p.id)} className="group block w-full text-left">
-                  <span className="relative block aspect-[3/4] overflow-hidden bg-ash">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={img?.src ?? p.tight}
-                      srcSet={img?.srcSet}
-                      sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
-                      alt=""
-                      loading="lazy"
-                      className={`absolute inset-0 h-full w-full transition-transform duration-[1.2s] ease-[var(--ease-luxe)] group-hover:scale-[1.04] ${
-                        img || p.cover ? "object-cover" : "object-contain p-[8%]"
-                      }`}
-                    />
-                    {p.soldOut && (
-                      <span className="absolute left-3 top-3 bg-ink/80 px-2 py-1 text-[10px] uppercase tracking-[0.16em]">Sold out</span>
-                    )}
-                  </span>
-                  <span className="mt-3 flex items-baseline justify-between gap-3 text-[13px]">
-                    <span className="piece-name text-[15px]">{p.name}</span>
-                    <span className="tabular-nums text-bone/70">{formatPrice(p.price)}</span>
-                  </span>
-                  {p.colour && <span className="mt-1 block text-[12px] text-bone/45">{p.colour}</span>}
+    <div className="min-h-screen bg-white pt-[116px] md:pt-[116px]">
+      {/* Search Bar */}
+      <div className="sticky top-[116px] z-40 bg-white border-b border-gray-200">
+        <div className="max-w-[1920px] mx-auto px-4 md:px-8 py-6">
+          <div className="flex items-center gap-3">
+            <SearchIcon className="text-gray-600 flex-shrink-0" size={20} />
+            <div className="relative flex-1">
+              <input
+                type="search"
+                value={localSearchTerm}
+                onChange={(e) => setLocalSearchTerm(e.target.value)}
+                className="w-full px-5 py-3.5 border border-gray-300 text-[13px] font-normal focus:outline-none focus:border-black transition-colors"
+                autoFocus
+              />
+              {localSearchTerm && (
+                <button
+                  onClick={handleClearSearch}
+                  className="absolute right-5 top-1/2 -translate-y-1/2 text-[11px] uppercase font-medium text-gray-500 hover:text-black transition-colors tracking-wider"
+                >
+                  clear
                 </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content - Grid Layout */}
+      <div className="max-w-[1920px] mx-auto px-4 md:px-8 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-8">
+          {/* Left Sidebar - Filters */}
+          <aside className="md:sticky md:top-[180px] md:self-start">
+            <SidebarFilters
+              collections={collections}
+              selectedCollection={selectedCollection}
+              onCollectionToggle={handleCollectionToggle}
+            />
+          </aside>
+
+          {/* Right Content - Products Grid */}
+          <div>
+            {/* Results Header */}
+            {searchTerm && (
+              <div className="mb-6">
+                <h2 className="text-[13px] font-medium text-gray-600">
+                  {totalProducts} {totalProducts === 1 ? 'result' : 'results'} for "{searchTerm}"
+                </h2>
+              </div>
+            )}
+
+            {!searchTerm && (
+              <div className="mb-6">
+                <h2 className="text-[13px] font-medium text-gray-600">
+                  All Products ({totalProducts})
+                </h2>
+              </div>
+            )}
+
+            {/* Products Grid */}
+            {totalProducts === 0 ? (
+              <div className="text-center py-20">
+                <p className="text-sm text-gray-500">No products found. Try a different search term.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-1 gap-y-10">
+                {products.map((product: any) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <Analytics.SearchView
+        data={{
+          searchTerm,
+          searchResults: {
+            nodes: products,
+            pageInfo: {hasNextPage: false, hasPreviousPage: false},
+          },
+        }}
+      />
     </div>
   );
 }
+
+
+/**
+ * Sidebar Filters Component
+ */
+function SidebarFilters({
+  collections,
+  selectedCollection,
+  onCollectionToggle,
+}: {
+  collections: any[];
+  selectedCollection: string | null;
+  onCollectionToggle: (handle: string) => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div className="space-y-4 md:space-y-8">
+      {/* Collections Filter Accordion (Mobile) / Expanded (Desktop) */}
+      <div className="border-b border-gray-200 md:border-none pb-4 md:pb-0">
+        <button
+          className="w-full flex items-center justify-between text-left md:cursor-default"
+          onClick={() => setIsOpen(!isOpen)}
+          type="button"
+        >
+          <h3 className="text-[11px] uppercase tracking-wider font-semibold text-black">
+            Collections {selectedCollection && '(1)'}
+          </h3>
+          <span className="md:hidden text-[16px] font-light leading-none">
+            {isOpen ? '−' : '+'}
+          </span>
+        </button>
+
+        <div className={`mt-4 space-y-3 overflow-hidden transition-all duration-300 ${isOpen ? 'max-h-[500px]' : 'max-h-0 md:max-h-[none]'}`}>
+          {collections.map((collection) => (
+            <FilterToggle
+              key={collection.id}
+              label={collection.title}
+              checked={selectedCollection === collection.handle}
+              onChange={() => onCollectionToggle(collection.handle)}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Custom Checkbox Filter Toggle
+ */
+function FilterToggle({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <label className="flex items-center gap-3 cursor-pointer group">
+      <div className="relative">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={onChange}
+          className="appearance-none w-4 h-4 border border-gray-300 checked:bg-black checked:border-black transition-colors cursor-pointer"
+        />
+        {checked && (
+          <svg
+            className="absolute inset-0 w-4 h-4 text-white pointer-events-none"
+            viewBox="0 0 16 16"
+            fill="none"
+          >
+            <path
+              d="M3 8L6.5 11.5L13 5"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
+      </div>
+      <span className="text-[13px] font-medium text-gray-700 group-hover:text-black transition-colors">
+        {label}
+      </span>
+    </label>
+  );
+}
+
+/**
+ * GraphQL Query to fetch all products and collections
+ */
+const ALL_PRODUCTS_AND_COLLECTIONS_QUERY = `#graphql
+  query SearchProductsAndCollections($first: Int!) {
+    collections(first: 20) {
+      nodes {
+        id
+        handle
+        title
+      }
+    }
+    products(first: $first) {
+      nodes {
+        id
+        title
+        handle
+        description
+        vendor
+        productType
+        tags
+        collections(first: 5) {
+          nodes {
+            handle
+          }
+        }
+        selectedOrFirstAvailableVariant: variants(first: 1) {
+          nodes {
+            id
+            title
+            image {
+              url
+              altText
+              width
+              height
+            }
+            price {
+              amount
+              currencyCode
+            }
+            compareAtPrice {
+              amount
+              currencyCode
+            }
+          }
+        }
+        variants(first: 20) {
+          nodes {
+            id
+            title
+            availableForSale
+            selectedOptions {
+              name
+              value
+            }
+          }
+        }
+        images(first: 1) {
+          nodes {
+            url
+            altText
+            width
+            height
+          }
+        }
+      }
+    }
+  }
+` as const;

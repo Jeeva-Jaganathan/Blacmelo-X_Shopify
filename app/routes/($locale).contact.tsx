@@ -4,6 +4,11 @@ import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from 'react
 import { STORE_INFO } from '~/lib/storeInfo';
 import banner4 from '~/assets/banner_images/4.jpeg';
 import banner2 from '~/assets/banner_images/2.jpeg';
+import aboutContactStyles from '~/styles/pages/about-contact.css?url';
+
+export const links = () => [
+  { rel: 'stylesheet', href: aboutContactStyles },
+];
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
   return [

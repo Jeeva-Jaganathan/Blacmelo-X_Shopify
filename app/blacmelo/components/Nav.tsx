@@ -6,7 +6,6 @@ import { useStore } from "./providers/Store";
 import { formatPrice } from "~/blacmelo/data/products";
 import type { Piece } from "~/blacmelo/data/catalogue";
 import Logo from "./art/Logo";
-import { Link, useLocation } from "react-router";
 
 type Item = { label: string; note: string; go: CollectionFilter | "jacket" };
 /** shop menu, counted from what's actually on sale */
@@ -80,8 +79,6 @@ export default function Nav() {
   const { stop, start, scrollTo } = useSmooth();
   const { count, setBagOpen, pieces } = useStore();
   const [open, setOpen] = useState(false);
-  // on any page but the homepage the logo goes home instead of scrolling to the top
-  const onHome = /^\/([a-z]{2}-[a-z]{2}\/?)?$/i.test(useLocation().pathname);
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
@@ -218,19 +215,11 @@ export default function Nav() {
         data-nav
         className="pointer-events-none fixed inset-x-0 top-8 z-[72] flex h-14 items-center justify-between px-[5vw] md:h-16 md:px-[4vw] [&>*]:pointer-events-auto"
       >
-        {onHome ? (
-          <a href="#top" onClick={top} className={`block w-fit transition-colors duration-500 ${ink(tone.l)}`} aria-label="BLACMELO home">
-            <span data-nav-mark className="block w-9 md:w-10">
-              <Logo className="block w-full" />
-            </span>
-          </a>
-        ) : (
-          <Link to="/" className={`block w-fit transition-colors duration-500 ${ink(tone.l)}`} aria-label="BLACMELO home">
-            <span data-nav-mark className="block w-9 md:w-10">
-              <Logo className="block w-full" />
-            </span>
-          </Link>
-        )}
+        <a href="#top" onClick={top} className={`block w-fit transition-colors duration-500 ${ink(tone.l)}`} aria-label="BLACMELO home">
+          <span data-nav-mark className="block w-9 md:w-10">
+            <Logo className="block w-full" />
+          </span>
+        </a>
 
         <div className={`flex items-center justify-end gap-6 transition-colors duration-500 md:gap-8 ${ink(tone.r)}`}>
           <button
