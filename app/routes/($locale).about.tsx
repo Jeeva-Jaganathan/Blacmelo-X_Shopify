@@ -60,7 +60,7 @@ export default function About() {
             "We didn't just want to create clothes; we wanted to create a quiet rebellion against the predictable." 
           </p>
           <p className="about-section-text">
-            Our founder's vision is rooted in the belief that true luxury isn't about what has been, but about what's never been done before. By basing BLACMELO in the UAE, we draw from a rich heritage of excellence while looking forward to a future that is global, bold, and unapologetically luxurious. 
+            Our founder's vision is rooted in the belief that true luxury isn't about what has been, but about what's never been done before. By basing BLACMELO in India, we draw from a rich heritage of craftsmanship while looking forward to a future that is global, bold, and unapologetically luxurious. 
           </p>
           <p className="about-section-text">
             Today, BLACMELO stands as a testament to the power of unexpected pairings—the fusion of boldness and minimalism that we call the 'BM' harmony.

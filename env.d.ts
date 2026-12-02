@@ -21,5 +21,8 @@ declare module '@shopify/hydrogen' {
     JUDGEME_SHOP_DOMAIN?: string;
     JUDGEME_PUBLIC_TOKEN?: string;
     JUDGEME_CDN_HOST?: string;
+
+    // Contact form: URL that receives each message as JSON (Formspree, Zapier/Make webhook, etc.)
+    CONTACT_FORM_ENDPOINT?: string;
   }
 }
