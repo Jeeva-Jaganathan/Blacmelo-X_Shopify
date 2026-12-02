@@ -1,8 +1,3 @@
-import policyStyles from '~/styles/pages/policy.css?url';
-
-export const links = () => [
-  { rel: 'stylesheet', href: policyStyles },
-];
 
 import { STORE_INFO } from '~/lib/storeInfo';
 
