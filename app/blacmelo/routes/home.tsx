@@ -20,7 +20,7 @@ export const meta: MetaFunction = () => [
   { title: "BLACMELO | Wear your story" },
   {
     name: "description",
-    content: "BLACMELO is a Dubai fashion house making heavyweight oversized tees. The missing piece of luxury.",
+    content: "BLACMELO is an Indian fashion house making heavyweight oversized tees. The missing piece of luxury.",
   },
   { name: "theme-color", content: "#080808" },
 ];
