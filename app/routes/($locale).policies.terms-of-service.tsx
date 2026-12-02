@@ -4,6 +4,8 @@ export const links = () => [
   { rel: 'stylesheet', href: policyStyles },
 ];
 
+import { STORE_INFO, POLICY_LAST_UPDATED } from '~/lib/storeInfo';
+
 export const meta = () => {
   return [{title: 'Terms of Service | BLACMELO'}];
 };
@@ -13,7 +15,7 @@ export default function TermsOfServicePage() {
     <div className="policy-page">
       <div className="policy-header">
         <h1 className="policy-title">Terms of Service</h1>
-        <p className="policy-last-updated">Last Updated: February 11, 2026</p>
+        <p className="policy-last-updated">Last Updated: {POLICY_LAST_UPDATED}</p>
       </div>
 
       <div className="policy-content">
@@ -40,7 +42,8 @@ export default function TermsOfServicePage() {
         <h2>4. Pricing</h2>
         <p>
           All prices are subject to change without notice. We reserve the right to modify or discontinue products 
-          at any time. Prices are displayed in USD unless otherwise specified.
+          at any time. Prices are displayed in Indian Rupees (INR) and include applicable GST unless otherwise
+          specified.
         </p>
 
         <h2>5. Account Registration</h2>
@@ -52,7 +55,8 @@ export default function TermsOfServicePage() {
         <h2>6. Intellectual Property</h2>
         <p>
           All content on this website, including but not limited to text, graphics, logos, images, and software, 
-          is the property of BLACMELO and is protected by international copyright laws.
+          is the property of BLACMELO and is protected by the Copyright Act, 1957, the Trade Marks Act, 1999 and
+          international copyright laws.
         </p>
 
         <h2>7. Limitation of Liability</h2>
@@ -63,14 +67,23 @@ export default function TermsOfServicePage() {
 
         <h2>8. Governing Law</h2>
         <p>
-          These terms shall be governed by and construed in accordance with the laws of the United Arab Emirates, 
-          without regard to its conflict of law provisions.
+          These terms shall be governed by and construed in accordance with the laws of India, without regard to
+          its conflict of law provisions. Any dispute shall be subject to the exclusive jurisdiction of the courts
+          {STORE_INFO.jurisdictionCity ? ` at ${STORE_INFO.jurisdictionCity}` : ' in India'}.
         </p>
 
-        <h2>9. Contact Information</h2>
+        <h2>9. Grievance Redressal</h2>
+        <p>
+          In line with the Consumer Protection (E-Commerce) Rules, 2020, complaints can be sent to our Grievance
+          Officer{STORE_INFO.grievanceOfficer.name ? `, ${STORE_INFO.grievanceOfficer.name},` : ''} at{' '}
+          <a href={`mailto:${STORE_INFO.grievanceOfficer.email}`}>{STORE_INFO.grievanceOfficer.email}</a>. We
+          acknowledge complaints within 48 hours and resolve them within one month.
+        </p>
+
+        <h2>10. Contact Information</h2>
         <p>
           For questions about these Terms of Service, please contact us at{' '}
-          <a href="mailto:support@blacmelo.com">support@blacmelo.com</a>
+          <a href={`mailto:${STORE_INFO.supportEmail}`}>{STORE_INFO.supportEmail}</a>
         </p>
       </div>
     </div>

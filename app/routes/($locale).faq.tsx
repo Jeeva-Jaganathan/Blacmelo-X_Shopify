@@ -2,6 +2,7 @@ import { type MetaFunction } from 'react-router';
 import { useState } from 'react';
 import banner3 from '~/assets/banner_images/3.jpeg';
 import aboutContactStyles from '~/styles/pages/about-contact.css?url';
+import { STORE_INFO } from '~/lib/storeInfo';
 
 export const links = () => [
   { rel: 'stylesheet', href: aboutContactStyles },
@@ -30,15 +31,15 @@ export default function FAQ() {
       questions: [
         {
           question: 'What is your shipping policy?',
-          answer: 'We offer free standard shipping on all orders over $100. Standard shipping typically takes 5-7 business days within the continental United States. Express shipping options are available at checkout for faster delivery.',
+          answer: 'We offer free shipping across India on all prepaid orders. Orders are dispatched within 24–48 hours and usually arrive in 2–4 business days in metro cities and 4–7 business days across the rest of India.',
         },
         {
           question: 'Do you ship internationally?',
-          answer: 'Yes, we ship to most countries worldwide. International shipping costs and delivery times vary by location. Customs duties and taxes may apply and are the responsibility of the customer.',
+          answer: 'We currently ship within India only. If you are outside India, write to us and we will let you know as soon as international shipping opens.',
         },
         {
           question: 'How can I track my order?',
-          answer: 'Once your order ships, you will receive a shipping confirmation email with a tracking number. You can use this number to track your package on our website or the carrier\'s website.',
+          answer: 'Once your order ships, you will receive a tracking link by SMS and email. You can use it to follow your package on the courier\'s website.',
         },
         {
           question: 'Can I change or cancel my order?',
@@ -51,19 +52,19 @@ export default function FAQ() {
       questions: [
         {
           question: 'What is your return policy?',
-          answer: 'We accept returns within 30 days of delivery. Items must be unworn, unwashed, and in their original condition with all tags attached. Sale items and final sale products are not eligible for return.',
+          answer: `We accept returns and size exchanges within ${STORE_INFO.returnDays} days of delivery. Items must be unworn, unwashed, and in their original condition with all tags attached. Sale items and final sale products are not eligible for return.`,
         },
         {
           question: 'How do I initiate a return?',
-          answer: 'To start a return, log into your account and navigate to your order history. Select the items you wish to return and follow the prompts. You will receive a prepaid return label via email.',
+          answer: `To start a return, email ${STORE_INFO.supportEmail} with your order number and the items you wish to return. We will arrange a reverse pickup from your address where the courier services your pin code.`,
         },
         {
           question: 'Can I exchange an item?',
-          answer: 'Yes, we offer exchanges for different sizes or colors. Please initiate a return for the original item and place a new order for the desired item to ensure availability.',
+          answer: 'Yes, we offer exchanges for a different size, subject to availability. Contact us with your order number and the size you need, and we will arrange the exchange.',
         },
         {
           question: 'When will I receive my refund?',
-          answer: 'Refunds are processed within 5-7 business days after we receive your return. The refund will be issued to your original payment method. Please allow additional time for your bank to process the refund.',
+          answer: 'Refunds are processed within 5–7 business days after we receive and inspect your return, to your original payment method (card, UPI, net banking or wallet). Your bank may take a few more days to show it.',
         },
       ],
     },
@@ -97,7 +98,7 @@ export default function FAQ() {
         },
         {
           question: 'What payment methods do you accept?',
-          answer: 'We accept all major credit cards (Visa, Mastercard, American Express, Discover), PayPal, Apple Pay, and Google Pay. All transactions are secure and encrypted.',
+          answer: `We accept UPI, all major credit and debit cards (Visa, Mastercard, RuPay, American Express), net banking and popular wallets${STORE_INFO.codEnabled ? ', as well as Cash on Delivery on eligible orders' : ''}. All prices are in INR and include GST. All transactions are secure and encrypted.`,
         },
         {
           question: 'Is my payment information secure?',
