@@ -1,13 +1,6 @@
+import { usePageImages } from '~/lib/pageImages';
 import { useLoaderData } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
-import banner1 from '~/assets/banner_images/1.jpeg';
-import banner2 from '~/assets/banner_images/2.jpeg';
-import banner3 from '~/assets/banner_images/3.jpeg';
-import aboutContactStyles from '~/styles/pages/about-contact.css?url';
-
-export const links = () => [
-  { rel: 'stylesheet', href: aboutContactStyles },
-];
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
   return [
@@ -24,11 +17,12 @@ export async function loader({ context, request }: LoaderFunctionArgs) {
 }
 
 export default function About() {
+  const img = usePageImages();
   return (
     <div className="about-page">
       {/* Hero Section */}
       <section className="about-hero-section" style={{
-        backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url(${banner1})`
+        backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url(${img.hero})`
       }}>
         <div className="about-hero-overlay">
           <p className="about-hero-subtitle">WELCOME TO</p>
@@ -41,10 +35,10 @@ export default function About() {
         <div className="about-story-content">
           <h2 className="about-section-title">THE STORY</h2>
           <p className="about-section-text">
-            Founded in 2024, BLACMELO was born in the heart of Dubai, UAE—a city that defines the pinnacle of global luxury and innovation. Our journey began with a singular, personal quest: to find the 'missing piece' in the contemporary wardrobe. Our founder sought to bridge the gap between high-fashion artistry and the effortless minimalism required for modern life.
+            Founded in 2024, BLACMELO was born in India—a country with a deep heritage of craft, textiles and bold design. Our journey began with a singular, personal quest: to find the 'missing piece' in the contemporary wardrobe. Our founder sought to bridge the gap between high-fashion artistry and the effortless minimalism required for modern life.
           </p>
           <p className="about-section-text">
-            The inspiration for BLACMELO came during a moment of reflection in the Dubai desert. The stark contrast between the vast, bold landscape and the serene silence of the dunes sparked a vision for a brand that didn't just follow trends but set a new standard for intuitive luxury.
+            The inspiration for BLACMELO came during a moment of reflection in the Indian desert. The stark contrast between the vast, bold landscape and the serene silence of the dunes sparked a vision for a brand that didn't just follow trends but set a new standard for intuitive luxury.
           </p>
         </div>
       </section>
@@ -60,7 +54,7 @@ export default function About() {
             "We didn't just want to create clothes; we wanted to create a quiet rebellion against the predictable." 
           </p>
           <p className="about-section-text">
-            Our founder's vision is rooted in the belief that true luxury isn't about what has been, but about what's never been done before. By basing BLACMELO in the UAE, we draw from a rich heritage of excellence while looking forward to a future that is global, bold, and unapologetically luxurious. 
+            Our founder's vision is rooted in the belief that true luxury isn't about what has been, but about what's never been done before. By basing BLACMELO in India, we draw from a rich heritage of craftsmanship while looking forward to a future that is global, bold, and unapologetically luxurious. 
           </p>
           <p className="about-section-text">
             Today, BLACMELO stands as a testament to the power of unexpected pairings—the fusion of boldness and minimalism that we call the 'BM' harmony.
@@ -72,7 +66,7 @@ export default function About() {
       <section className="about-vision-section">
         <div className="about-vision-image">
           <img
-            src={banner2}
+            src={img.hoodies}
             alt="BLACMELO Vision - Desert landscape"
           />
         </div>
@@ -127,7 +121,7 @@ export default function About() {
         </div>
         <div className="about-content-image">
           <img
-            src={banner3}
+            src={img.campaign}
             alt="BLACMELO Collection"
           />
         </div>

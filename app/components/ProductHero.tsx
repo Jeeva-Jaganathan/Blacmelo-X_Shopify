@@ -233,7 +233,7 @@ export function ProductHero({ product, selectedVariant, productOptions, relatedC
 
   const shippingReturns = getMetafieldValue(
     'shipping_returns',
-    'Standard Shipping (3-5 Business Days)\nExpress Shipping (1-2 Business Days)\n\n14 day return policy for unused items with original tags.'
+    'Free shipping across India on prepaid orders\nMetro cities: 2-4 business days\nRest of India: 4-7 business days\n\nEasy 7-day returns and size exchanges on unused items with original tags.'
   );
 
   // Helper to find specific options

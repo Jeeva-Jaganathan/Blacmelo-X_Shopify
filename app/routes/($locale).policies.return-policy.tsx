@@ -1,8 +1,5 @@
-import policyStyles from '~/styles/pages/policy.css?url';
 
-export const links = () => [
-  { rel: 'stylesheet', href: policyStyles },
-];
+import { STORE_INFO } from '~/lib/storeInfo';
 
 export const meta = () => {
   return [{title: 'Return and Refund Policy | BLACMELO'}];
@@ -19,7 +16,8 @@ export default function ReturnPolicyPage() {
         <h2>Returns</h2>
         <p>
           At BLACMELO, we want you to be completely satisfied with your purchase. If for any reason you're not happy 
-          with your order, you may return it within 30 days of receipt for a full refund or exchange.
+          with your order, you may return it within {STORE_INFO.returnDays} days of delivery for a full refund or
+          size exchange.
         </p>
 
         <h2>Return Conditions</h2>
@@ -33,27 +31,33 @@ export default function ReturnPolicyPage() {
         <h2>How to Return</h2>
         <p>
           To initiate a return, please contact our customer service team at{' '}
-          <a href="mailto:support@blacmelo.com">support@blacmelo.com</a>{' '}
-          with your order number and reason for return.
+          <a href={`mailto:${STORE_INFO.supportEmail}`}>{STORE_INFO.supportEmail}</a>{' '}
+          with your order number and reason for return. We will arrange a reverse pickup from your address where
+          the courier services your pin code; otherwise we will share the address to send it to.
         </p>
 
         <h2>Refunds</h2>
         <p>
           Once your return is received and inspected, we will send you an email notification. If approved, 
-          your refund will be processed within 5-10 business days to your original payment method.
+          your refund will be processed within 5–7 business days to your original payment method (card, UPI,
+          net banking or wallet).{STORE_INFO.codEnabled ? ' Refunds for Cash on Delivery orders are paid by bank transfer or UPI to the account you share with us.' : ''}
         </p>
 
         <h2>Exchanges</h2>
         <p>
-          We're happy to exchange items for a different size or color. Please contact us to arrange an exchange.
+          We're happy to exchange items for a different size, subject to availability. Please contact us to arrange
+          an exchange.
         </p>
 
         <h2>Questions?</h2>
         <p>
           If you have any questions about our return policy, please contact us at{' '}
-          <a href="mailto:support@blacmelo.com">support@blacmelo.com</a>{' '}
-          or call{' '}
-          <a href="tel:+971525648367">+971 52 5648367</a>
+          <a href={`mailto:${STORE_INFO.supportEmail}`}>{STORE_INFO.supportEmail}</a>
+          {STORE_INFO.phone && (
+            <>
+              {' '}or call <a href={`tel:${STORE_INFO.phone.tel}`}>{STORE_INFO.phone.display}</a>
+            </>
+          )}
         </p>
       </div>
     </div>

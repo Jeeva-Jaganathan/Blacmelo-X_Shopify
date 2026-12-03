@@ -6,7 +6,10 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 
+// Shopify still returns prices in AED (the store's only presentment currency today), so AED is the
+// base they are converted from. The shop sells in India only: every price shows in INR, with no picker.
 const BASE_CURRENCY = 'AED';
+const DISPLAY_CURRENCY = 'INR';
 const RATES_API = `https://api.exchangerate-api.com/v4/latest/${BASE_CURRENCY}`;
 const CACHE_KEY = 'blacmelo_fx_rates';
 const CACHE_TTL = 60 * 60 * 1000; // 1 hour
@@ -23,7 +26,7 @@ interface CurrencyContextValue {
 }
 
 const CurrencyContext = createContext<CurrencyContextValue>({
-  currency: BASE_CURRENCY,
+  currency: DISPLAY_CURRENCY,
   rates: null,
   setCurrency: () => {},
   formatPrice: (n) => `AED ${n.toFixed(2)}`,
@@ -47,15 +50,14 @@ function setCachedRates(rates: Rates) {
 }
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
-  const [currency, _setCurrency] = useState(BASE_CURRENCY);
+  const [currency, _setCurrency] = useState(DISPLAY_CURRENCY);
   const [rates, setRates] = useState<Rates | null>(null);
 
   // Boot: load saved currency + fetch rates
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const saved = localStorage.getItem(SEL_KEY) || BASE_CURRENCY;
-    _setCurrency(saved);
+    localStorage.removeItem(SEL_KEY); // an old AED/USD choice no longer applies
 
     const cached = getCachedRates();
     if (cached) { setRates(cached); return; }

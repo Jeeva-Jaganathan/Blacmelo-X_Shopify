@@ -6,6 +6,7 @@
  */
 import { catalogue, type Category, type Piece, type Shot } from "./data/catalogue";
 import { products } from "./data/products";
+import { productInfo } from "./productInfo";
 
 /** catalogue piece id -> Shopify product handle */
 export const HANDLES: Record<string, string> = {
@@ -58,6 +59,8 @@ export type ShopProduct = {
   images: ShopImage[];
   /** units left per variant id (only when the storefront can read inventory) */
   qty: Record<string, number>;
+  /** product info metafields (custom namespace), key → value */
+  meta: Record<string, string>;
 };
 export type ShopData = Record<string, ShopProduct>; // keyed by handle
 
@@ -76,6 +79,19 @@ export const SHOP_PRODUCTS_QUERY = `#graphql
         images(first: 30) { nodes { url altText width height } }
         priceRange { minVariantPrice { amount currencyCode } }
         compareAtPriceRange { maxVariantPrice { amount } }
+        # keep in step with INFO_METAFIELDS in productInfo.ts
+        metafields(
+          identifiers: [
+            {namespace: "custom", key: "second_description_"}
+            {namespace: "custom", key: "second_description"}
+            {namespace: "custom", key: "fit_detail"}
+            {namespace: "custom", key: "fit_details"}
+            {namespace: "custom", key: "fit"}
+            {namespace: "custom", key: "fabric_cares"}
+            {namespace: "custom", key: "fabric_care"}
+            {namespace: "custom", key: "shipping_returns"}
+          ]
+        ) { key value }
         variants(first: 100) {
           nodes { id availableForSale selectedOptions { name value } }
         }
@@ -158,6 +174,7 @@ export function toShopData(nodes: any[], qty = new Map<string, number>()): ShopD
       sizes,
       images: (n.images?.nodes ?? []).map((i: any) => ({ url: i.url, alt: i.altText ?? null, width: i.width ?? null, height: i.height ?? null })),
       qty: Object.fromEntries((n.variants?.nodes ?? []).filter((v: any) => qty.has(v.id)).map((v: any) => [v.id, qty.get(v.id)!])),
+      meta: Object.fromEntries((n.metafields ?? []).filter((m: any) => m?.value).map((m: any) => [m.key, m.value as string])),
     };
   }
   return out;
@@ -193,6 +210,7 @@ export function applyShopData(shop: ShopData) {
       piece.media = s.images.length ? s.images.map(shotFor) : undefined;
       piece.compareAt = s.compareAt;
       piece.soldOut = !s.available;
+      piece.info = productInfo(s.meta, piece.category, s.description);
     }
   }
   const first = Object.values(shop)[0];
@@ -231,6 +249,7 @@ function pieceFromShop(s: ShopProduct): Piece | null {
     media: media.length ? media : undefined,
     compareAt: s.compareAt,
     soldOut: !s.available,
+    info: productInfo(s.meta, category, s.description),
   };
 }
 

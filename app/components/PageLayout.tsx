@@ -235,7 +235,7 @@ function MobileMenuAside({
           <div className="mobile-menu-footer">
             <a href="/" className="mobile-menu-locale">
               <span className="locale-flag">🌐</span>
-              <span>EN / AED / English</span>
+              <span>EN / INR / English</span>
             </a>
           </div>
         </div>
