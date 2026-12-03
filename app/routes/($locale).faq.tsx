@@ -1,6 +1,6 @@
+import { usePageImages } from '~/lib/pageImages';
 import { type MetaFunction } from 'react-router';
 import { useState } from 'react';
-import banner3 from '~/assets/banner_images/3.jpeg';
 import { STORE_INFO } from '~/lib/storeInfo';
 
 export const meta: MetaFunction = () => {
@@ -14,6 +14,7 @@ export const meta: MetaFunction = () => {
 };
 
 export default function FAQ() {
+  const img = usePageImages();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   const toggleFAQ = (index: number) => {
@@ -169,7 +170,7 @@ export default function FAQ() {
 
         {/* Side Image */}
         <div className="faq-side-image">
-          <img src={banner3} alt="BLACMELO Collection" />
+          <img src={img.campaign} alt="BLACMELO Collection" />
         </div>
       </section>
 
