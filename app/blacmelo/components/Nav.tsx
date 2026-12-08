@@ -370,6 +370,7 @@ function Bag() {
         role="dialog"
         aria-modal="true"
         aria-label="Your bag"
+        data-lenis-prevent
         className={`absolute right-0 top-0 flex h-full w-full flex-col bg-charcoal p-6 outline-none transition-transform duration-700 ease-[var(--ease-luxe)] md:w-[440px] md:p-8 ${
           bagOpen ? "translate-x-0" : "translate-x-full"
         }`}
@@ -396,7 +397,7 @@ function Bag() {
           </div>
         ) : (
           <>
-            <ul className="no-scrollbar mt-10 flex-1 divide-y divide-bone/10 overflow-y-auto">
+            <ul className="no-scrollbar mt-10 min-h-0 flex-1 divide-y divide-bone/10 overflow-y-auto overscroll-contain">
               {items.map((i) => (
                 <li key={i.key} className="flex gap-4 py-5">
                   <div className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden bg-ash">
@@ -433,7 +434,7 @@ function Bag() {
                 </li>
               ))}
             </ul>
-            <div className="border-t border-bone/10 pt-6">
+            <div className="shrink-0 border-t border-bone/10 pt-6">
               <div className="flex justify-between text-sm">
                 <span>Subtotal</span>
                 <span className="tabular-nums">{formatPrice(subtotal)}</span>
