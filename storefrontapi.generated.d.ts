@@ -34,6 +34,9 @@ export type BlacmeloShopProductsQuery = {
         compareAtPriceRange: {
           maxVariantPrice: Pick<StorefrontAPI.MoneyV2, 'amount'>;
         };
+        metafields: Array<
+          StorefrontAPI.Maybe<Pick<StorefrontAPI.Metafield, 'key' | 'value'>>
+        >;
         variants: {
           nodes: Array<
             Pick<StorefrontAPI.ProductVariant, 'id' | 'availableForSale'> & {
@@ -2149,7 +2152,7 @@ export type CatalogQuery = {
 };
 
 interface GeneratedQueryTypes {
-  '#graphql\n  query BlacmeloShopProducts($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    products(first: 100, sortKey: CREATED_AT) {\n      nodes {\n        handle\n        title\n        description\n        tags\n        isGiftCard\n        availableForSale\n        images(first: 30) { nodes { url altText width height } }\n        priceRange { minVariantPrice { amount currencyCode } }\n        compareAtPriceRange { maxVariantPrice { amount } }\n        variants(first: 100) {\n          nodes { id availableForSale selectedOptions { name value } }\n        }\n      }\n    }\n  }\n': {
+  '#graphql\n  query BlacmeloShopProducts($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    products(first: 100, sortKey: CREATED_AT) {\n      nodes {\n        handle\n        title\n        description\n        tags\n        isGiftCard\n        availableForSale\n        images(first: 30) { nodes { url altText width height } }\n        priceRange { minVariantPrice { amount currencyCode } }\n        compareAtPriceRange { maxVariantPrice { amount } }\n        # keep in step with INFO_METAFIELDS in productInfo.ts\n        metafields(\n          identifiers: [\n            {namespace: "custom", key: "second_description_"}\n            {namespace: "custom", key: "second_description"}\n            {namespace: "custom", key: "fit_detail"}\n            {namespace: "custom", key: "fit_details"}\n            {namespace: "custom", key: "fit"}\n            {namespace: "custom", key: "fabric_cares"}\n            {namespace: "custom", key: "fabric_care"}\n            {namespace: "custom", key: "shipping_returns"}\n          ]\n        ) { key value }\n        variants(first: 100) {\n          nodes { id availableForSale selectedOptions { name value } }\n        }\n      }\n    }\n  }\n': {
     return: BlacmeloShopProductsQuery;
     variables: BlacmeloShopProductsQueryVariables;
   };
