@@ -17,7 +17,7 @@ import { applyShopData, loadHomePicks, loadShop } from "~/blacmelo/shopify";
 export const links = () => [{ rel: "stylesheet", href: designStyles }];
 
 export const meta: MetaFunction = () => [
-  { title: "BLACMELO | Wear your story" },
+  { title: "BLACMELO | The missing piece of luxury" },
   {
     name: "description",
     content: "BLACMELO is an Indian fashion house making heavyweight oversized tees. The missing piece of luxury.",
@@ -65,7 +65,7 @@ export default function Home() {
             <Hero />
             <Drop handles={picks.drop} />
             <Hoodies />
-            <Drop id="hoodie-drop" eyebrow="Collection 02" title="Hoodies" tiles={HOODIE_TILES} handles={picks.hoodies} filter="hoodies" />
+            <Drop id="hoodie-drop" title="Winter Arc Collection" tiles={HOODIE_TILES} handles={picks.hoodies} filter="hoodies" />
             <Rail />
           </main>
           <Footer />

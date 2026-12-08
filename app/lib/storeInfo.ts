@@ -11,10 +11,10 @@ export const STORE_INFO = {
   /** Privacy questions and data requests */
   privacyEmail: 'privacy@blacmelo.com',
 
-  /** TODO: Indian support number, e.g. { display: '+91 98765 43210', tel: '+919876543210' }. Null hides it. */
-  phone: null as null | { display: string; tel: string },
-  /** TODO: WhatsApp number in international format without "+", e.g. '919876543210'. Null hides the icon. */
-  whatsapp: null as null | string,
+  /** Support phone. Null hides it. */
+  phone: { display: '+91 99403 43910', tel: '+919940343910' } as null | { display: string; tel: string },
+  /** WhatsApp number in international format without "+". Null hides the icon. */
+  whatsapp: '919940343910' as null | string,
 
   /** TODO: confirm support hours */
   supportHours: 'Mon–Sat, 10am–6pm IST',

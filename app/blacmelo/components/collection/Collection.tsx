@@ -208,10 +208,7 @@ export default function Collection() {
 
       {/* title */}
       <section className="px-[5vw] pb-10 pt-[11vh] md:px-[4vw] md:pb-14 md:pt-[13vh]">
-        <p data-c-fade className="text-[12px] uppercase tracking-[0.2em] text-bone/50">
-          Drop 001 · Founders&apos; prices
-        </p>
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-8">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8">
           <h1 className="flex items-start">
             <span className="line-mask">
               <span data-c-word className="wordmark block text-[clamp(2.4rem,10.4vw,11.5rem)]">
@@ -601,7 +598,7 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
             </p>
             <p className="mt-1 text-[12px] text-bone/45">{soldOut ? "Sold out" : "Founders\u2019 price"}</p>
 
-            <p className="mt-8 max-w-[44ch] text-[14px] leading-relaxed text-bone/70">{piece.description}</p>
+            <Description key={piece.id} text={piece.description} />
             {(piece.colour || piece.details.length > 0) && (
               <p className="mt-3 text-[12px] text-bone/50">{[piece.colour, ...piece.details].filter(Boolean).join(" · ")}</p>
             )}
@@ -853,5 +850,37 @@ function Row({ title, pieces, onOpen }: { title: string; pieces: Piece[]; onOpen
         })}
       </ul>
     </section>
+  );
+}
+
+/** The product description, cut to three lines with a "Read more" to open the rest */
+function Description({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const [clipped, setClipped] = useState(false);
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || open) return;
+    const check = () => setClipped(el.scrollHeight > el.clientHeight + 1);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, [text, open]);
+  if (!text) return null;
+  return (
+    <div className="mt-8 max-w-[44ch]">
+      <p ref={ref} className={`text-[14px] leading-relaxed text-bone/70 ${open ? "" : "line-clamp-3"}`}>
+        {text}
+      </p>
+      {(clipped || open) && (
+        <button
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="mt-2 border-b border-bone/30 pb-0.5 text-[11px] uppercase tracking-[0.18em] text-bone/70 transition-colors hover:border-bone hover:text-bone"
+        >
+          {open ? "Read less" : "Read more"}
+        </button>
+      )}
+    </div>
   );
 }

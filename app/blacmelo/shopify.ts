@@ -133,8 +133,8 @@ export async function loadShop(storefront: any): Promise<ShopData> {
 /**
  * Which products the homepage sections show, and in what order: the products in two Shopify
  * collections, in the collection's own sort order (set to Manual in admin, so drag-and-drop works).
- *   homepage-latest-drop  -> "Latest drop"
- *   homepage-hoodies      -> "Hoodies"
+ *   homepage-latest-drop  -> "Founder's Collection"
+ *   homepage-hoodies      -> "Winter Arc Collection"
  * Empty, missing or unreachable collections fall back to the built-in picks.
  */
 export const HOME_COLLECTIONS_QUERY = `#graphql

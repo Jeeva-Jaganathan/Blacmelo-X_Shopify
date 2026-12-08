@@ -153,7 +153,7 @@ export default function Footer() {
 
         <div className="col-span-12 flex flex-col justify-between gap-3 border-t border-bone/10 pt-6 text-[12px] text-bone/45 md:flex-row">
           <p>© 2026 BLACMELO. India.</p>
-          <p className="serif text-[14px] italic text-bone/70">Wear your story through BLACMELO.</p>
+          <p className="serif text-[14px] italic text-bone/70">The missing piece of luxury - BLACMELO</p>
           <a href="#top" onClick={link("#top")} className="hover:text-bone">
             Back to top
           </a>
