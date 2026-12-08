@@ -12,7 +12,7 @@ import Footer from "~/blacmelo/components/sections/Footer";
 import Collection from "~/blacmelo/components/collection/Collection";
 import SignatureJacket from "~/blacmelo/components/signature/SignatureJacket";
 import { hoodies } from "~/blacmelo/data/hoodies";
-import { applyShopData, loadShop } from "~/blacmelo/shopify";
+import { applyShopData, loadHomePicks, loadShop } from "~/blacmelo/shopify";
 
 export const links = () => [{ rel: "stylesheet", href: designStyles }];
 
@@ -27,7 +27,8 @@ export const meta: MetaFunction = () => [
 
 export async function loader({ context }: LoaderFunctionArgs) {
   const { storefront } = context as any;
-  return { shop: await loadShop(storefront) };
+  const [shop, picks] = await Promise.all([loadShop(storefront), loadHomePicks(storefront)]);
+  return { shop, picks };
 }
 
 const HOODIE_TILES = ["black", "red", "brown", "green"].map((key) => {
@@ -43,7 +44,7 @@ const HOODIE_TILES = ["black", "red", "brown", "green"].map((key) => {
 });
 
 export default function Home() {
-  const { shop } = useLoaderData<typeof loader>();
+  const { shop, picks } = useLoaderData<typeof loader>();
   applyShopData(shop);
 
   return (
@@ -62,9 +63,9 @@ export default function Home() {
           <Nav />
           <main id="main">
             <Hero />
-            <Drop />
+            <Drop handles={picks.drop} />
             <Hoodies />
-            <Drop id="hoodie-drop" eyebrow="Collection 02" title="Hoodies" tiles={HOODIE_TILES} filter="hoodies" />
+            <Drop id="hoodie-drop" eyebrow="Collection 02" title="Hoodies" tiles={HOODIE_TILES} handles={picks.hoodies} filter="hoodies" />
             <Rail />
           </main>
           <Footer />
