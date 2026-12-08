@@ -68,6 +68,20 @@ export type BlacmeloShopStockQuery = {
   };
 };
 
+export type BlacmeloHomeCollectionsQueryVariables = StorefrontAPI.Exact<{
+  country?: StorefrontAPI.InputMaybe<StorefrontAPI.CountryCode>;
+  language?: StorefrontAPI.InputMaybe<StorefrontAPI.LanguageCode>;
+}>;
+
+export type BlacmeloHomeCollectionsQuery = {
+  drop?: StorefrontAPI.Maybe<{
+    products: {nodes: Array<Pick<StorefrontAPI.Product, 'handle'>>};
+  }>;
+  hoodies?: StorefrontAPI.Maybe<{
+    products: {nodes: Array<Pick<StorefrontAPI.Product, 'handle'>>};
+  }>;
+};
+
 export type BlacmeloBannersQueryVariables = StorefrontAPI.Exact<{
   country?: StorefrontAPI.InputMaybe<StorefrontAPI.CountryCode>;
   language?: StorefrontAPI.InputMaybe<StorefrontAPI.LanguageCode>;
@@ -2100,6 +2114,10 @@ interface GeneratedQueryTypes {
   '#graphql\n  query BlacmeloShopStock($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    products(first: 100, sortKey: CREATED_AT) {\n      nodes {\n        variants(first: 100) { nodes { id quantityAvailable } }\n      }\n    }\n  }\n': {
     return: BlacmeloShopStockQuery;
     variables: BlacmeloShopStockQueryVariables;
+  };
+  '#graphql\n  query BlacmeloHomeCollections($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    drop: collection(handle: "homepage-latest-drop") {\n      products(first: 12, sortKey: COLLECTION_DEFAULT) { nodes { handle } }\n    }\n    hoodies: collection(handle: "homepage-hoodies") {\n      products(first: 12, sortKey: COLLECTION_DEFAULT) { nodes { handle } }\n    }\n  }\n': {
+    return: BlacmeloHomeCollectionsQuery;
+    variables: BlacmeloHomeCollectionsQueryVariables;
   };
   '#graphql\n  query BlacmeloBanners($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    metaobjects(type: "blacmelo_banner", first: 50, sortKey: "updated_at", reverse: true) {\n      nodes {\n        id\n        updatedAt\n        fields {\n          key\n          value\n          reference {\n            __typename\n            ... on MediaImage { image { url width height altText } }\n            ... on Collection { handle }\n          }\n        }\n      }\n    }\n  }\n': {
     return: BlacmeloBannersQuery;

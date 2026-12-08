@@ -130,6 +130,38 @@ export async function loadShop(storefront: any): Promise<ShopData> {
   return toShopData(data?.products?.nodes ?? [], qty);
 }
 
+/**
+ * Which products the homepage sections show, and in what order: the products in two Shopify
+ * collections, in the collection's own sort order (set to Manual in admin, so drag-and-drop works).
+ *   homepage-latest-drop  -> "Latest drop"
+ *   homepage-hoodies      -> "Hoodies"
+ * Empty, missing or unreachable collections fall back to the built-in picks.
+ */
+export const HOME_COLLECTIONS_QUERY = `#graphql
+  query BlacmeloHomeCollections($country: CountryCode, $language: LanguageCode)
+  @inContext(country: $country, language: $language) {
+    drop: collection(handle: "homepage-latest-drop") {
+      products(first: 12, sortKey: COLLECTION_DEFAULT) { nodes { handle } }
+    }
+    hoodies: collection(handle: "homepage-hoodies") {
+      products(first: 12, sortKey: COLLECTION_DEFAULT) { nodes { handle } }
+    }
+  }
+` as const;
+
+export type HomePicks = { drop: string[]; hoodies: string[] };
+
+export async function loadHomePicks(storefront: any): Promise<HomePicks> {
+  try {
+    const data = await storefront.query(HOME_COLLECTIONS_QUERY, { cache: storefront.CacheShort() });
+    const handles = (c: any): string[] => (c?.products?.nodes ?? []).map((n: any) => n.handle);
+    return { drop: handles(data?.drop), hoodies: handles(data?.hoodies) };
+  } catch (e) {
+    console.warn("[blacmelo] homepage collections unavailable", e);
+    return { drop: [], hoodies: [] };
+  }
+}
+
 const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL"];
 const sizeRank = (s: string) => {
   const i = SIZE_ORDER.indexOf(s.toUpperCase());

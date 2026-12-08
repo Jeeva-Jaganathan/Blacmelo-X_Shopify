@@ -3,7 +3,8 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { useRef, useState } from "react";
-import { pieceById } from "~/blacmelo/data/catalogue";
+import { pieceById, type Piece, type Shot } from "~/blacmelo/data/catalogue";
+import { handleFor } from "~/blacmelo/shopify";
 import { formatPrice } from "~/blacmelo/data/products";
 import { useStore } from "../providers/Store";
 import { openCollection, type CollectionFilter, openProduct, COLLECTION_HASH } from "../collection/route";
@@ -23,6 +24,32 @@ export const TEE_TILES: DropTile[] = [
 ];
 
 
+/** What one tile shows: the piece, its photo, and the photo it fades to on hover */
+type Tile = { key: string; piece: Piece; main: Shot; hover?: Shot; alt: string };
+
+/**
+ * The tiles, in order. With `handles` (the products of the section's Shopify collection), those
+ * products; otherwise the built-in picks. Photos are the product's Shopify photos, the same as the
+ * collection: the first, and the second on hover. The designer close-up is only a fallback for a
+ * product with no photos in Shopify.
+ */
+function buildTiles(pieces: Piece[], handles: string[] | undefined, fallback: DropTile[]): Tile[] {
+  const art = (id: string) => fallback.find((t) => t.id === id);
+  const fromHandles = (handles ?? [])
+    .map((h) => pieces.find((p) => handleFor(p.id) === h))
+    .filter((p): p is Piece => !!p);
+  const chosen = fromHandles.length
+    ? fromHandles
+    : fallback.map((t) => pieces.find((p) => p.id === t.id) ?? pieceById(t.id)).filter((p): p is Piece => !!p);
+  return chosen.flatMap((piece) => {
+    const a = art(piece.id);
+    const shop = piece.media?.length ? piece.media : null;
+    const main: Shot | undefined = shop ? shop[0] : a ? { src: a.src, srcSet: a.srcSet } : piece.tight ? { src: piece.tight } : undefined;
+    if (!main) return [];
+    return [{ key: piece.id, piece, main, hover: shop?.[1], alt: main.alt ?? a?.alt ?? piece.name }];
+  });
+}
+
 /**
  * Page two: the latest drop as four tall close-ups. Motion is a single soft rise as they come into view.
  */
@@ -31,6 +58,7 @@ export default function Drop({
   eyebrow = "Drop 01",
   title = "Latest drop",
   tiles = TEE_TILES,
+  handles,
   target = "collection",
   filter = "tees",
 }: {
@@ -41,9 +69,14 @@ export default function Drop({
   id?: string;
   eyebrow?: string;
   title?: string;
+  /** built-in picks and fallback art, used when the Shopify collection is empty */
   tiles?: DropTile[];
+  /** product handles from the section's Shopify collection, in order */
+  handles?: string[];
 }) {
   const root = useRef<HTMLElement>(null);
+  const { pieces } = useStore();
+  const shown = buildTiles(pieces, handles, tiles);
   const href = target === "rail" ? "#rail" : "#collection";
   const open = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -89,42 +122,53 @@ export default function Drop({
 
       {/* The close-ups: the photograph, the name, the price, and Buy now */}
       <ul className="grid grid-cols-2 gap-[2px] pb-[2px] md:grid-cols-4">
-        {tiles.map((t) => {
-          const piece = pieceById(t.id);
-          return (
-            <li key={t.key} data-rise className="flex flex-col bg-bone">
-              <a
-                href={COLLECTION_HASH}
-                onClick={(e) => {
-                  e.preventDefault();
-                  openProduct(t.id);
-                }}
-                className="group relative block aspect-[3/4] overflow-hidden bg-ink"
-                aria-label={`${piece.name}, view the product`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+        {shown.map(({ key, piece, main, hover, alt }) => (
+          <li key={key} data-rise className="flex flex-col bg-bone">
+            <a
+              href={COLLECTION_HASH}
+              onClick={(e) => {
+                e.preventDefault();
+                openProduct(piece.id);
+              }}
+              className="group relative block aspect-[3/4] overflow-hidden bg-ink"
+              aria-label={`${piece.name}, view the product`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={main.src}
+                srcSet={main.srcSet}
+                sizes="(min-width: 768px) 25vw, 50vw"
+                alt={alt}
+                loading="lazy"
+                decoding="async"
+                className={`absolute inset-0 h-full w-full object-cover transition-[opacity,transform] ease-[var(--ease-luxe)] ${
+                  hover ? "duration-700 md:group-hover:opacity-0" : "duration-[1400ms] group-hover:scale-[1.05]"
+                }`}
+              />
+              {hover && (
+                /* eslint-disable-next-line @next/next/no-img-element */
                 <img
-                  src={t.src}
-                  srcSet={t.srcSet}
+                  src={hover.src}
+                  srcSet={hover.srcSet}
                   sizes="(min-width: 768px) 25vw, 50vw"
-                  alt={t.alt}
+                  alt=""
                   loading="lazy"
                   decoding="async"
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-[var(--ease-luxe)] group-hover:scale-[1.05]"
+                  className="pointer-events-none absolute inset-0 h-full w-full scale-[1.06] object-cover opacity-0 transition-[opacity,transform] duration-700 ease-[var(--ease-luxe)] md:group-hover:scale-100 md:group-hover:opacity-100"
                 />
-              </a>
-              <div className="flex flex-1 flex-col gap-3 px-3 pb-4 pt-3 md:px-4 md:pb-5 md:pt-4">
-                <p className="flex items-baseline justify-between gap-2">
-                  <button onClick={() => openProduct(t.id)} className="piece-name text-left text-[4.4vw] text-wine-dark hover:underline md:text-[clamp(1.25rem,1.7vw,1.9rem)]">
-                    {t.label}
-                  </button>
-                  <span className="text-[12px] tabular-nums text-wine-dark md:text-[13px]">{formatPrice(piece.price)}</span>
-                </p>
-                <BuyNow id={t.id} />
-              </div>
-            </li>
-          );
-        })}
+              )}
+            </a>
+            <div className="flex flex-1 flex-col gap-3 px-3 pb-4 pt-3 md:px-4 md:pb-5 md:pt-4">
+              <p className="flex items-baseline justify-between gap-2">
+                <button onClick={() => openProduct(piece.id)} className="piece-name text-left text-[4.4vw] text-wine-dark hover:underline md:text-[clamp(1.25rem,1.7vw,1.9rem)]">
+                  {piece.name}
+                </button>
+                <span className="text-[12px] tabular-nums text-wine-dark md:text-[13px]">{formatPrice(piece.price)}</span>
+              </p>
+              <BuyNow piece={piece} />
+            </div>
+          </li>
+        ))}
       </ul>
 
     </section>
@@ -132,8 +176,7 @@ export default function Drop({
 }
 
 /** Buy now: pick a size right on the tile, and the piece goes straight into the bag */
-function BuyNow({ id }: { id: string }) {
-  const piece = pieceById(id);
+function BuyNow({ piece }: { piece: Piece }) {
   const { add, setBagOpen, stock } = useStore();
   const [picking, setPicking] = useState(false);
   if (piece.soldOut)
