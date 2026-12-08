@@ -1,14 +1,8 @@
+import { usePageImages } from '~/lib/pageImages';
 import { useEffect } from 'react';
 import { Form, useActionData, useLoaderData, useNavigation, data } from 'react-router';
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { STORE_INFO } from '~/lib/storeInfo';
-import banner4 from '~/assets/banner_images/4.jpeg';
-import banner2 from '~/assets/banner_images/2.jpeg';
-import aboutContactStyles from '~/styles/pages/about-contact.css?url';
-
-export const links = () => [
-  { rel: 'stylesheet', href: aboutContactStyles },
-];
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
   return [
@@ -101,6 +95,7 @@ const SHOP_CONTACT_QUERY = `#graphql
 ` as const;
 
 export default function Contact() {
+  const img = usePageImages();
   const { shopContactEmail } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const navigation = useNavigation();
@@ -218,7 +213,7 @@ export default function Contact() {
         {/* Contact Information with Image */}
         <div className="contact-info-container">
           <div className="contact-info-image">
-            <img src={banner4} alt="BLACMELO Store" />
+            <img src={img.jacket} alt="BLACMELO Store" />
           </div>
 
           <div className="contact-info-details">
@@ -268,7 +263,7 @@ export default function Contact() {
 
       {/* Bottom Image Section */}
       <section className="contact-bottom-section">
-        <img src={banner2} alt="BLACMELO Collection" />
+        <img src={img.hoodies} alt="BLACMELO Collection" />
       </section>
     </div>
   );

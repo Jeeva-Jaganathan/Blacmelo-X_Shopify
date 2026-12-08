@@ -1,5 +1,5 @@
 name: Deploy to Oxygen (BLACMELO new, storefront 1000185922)
-on: [push]
+on: [push, workflow_dispatch]
 
 permissions:
   contents: read

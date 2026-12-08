@@ -1,44 +1,53 @@
 
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
+import { Link } from "react-router";
+import { STORE_INFO } from "~/lib/storeInfo";
 import { useSmooth } from "../providers/SmoothScroll";
 import { openCollection } from "../collection/route";
 
 if (typeof window !== "undefined") gsap.registerPlugin(useGSAP);
 
-const COLS: { title: string; links: { label: string; href: string }[] }[] = [
+type FooterLink = { label: string; href: string };
+
+/** Same sections and links as the live blacmelo.com footer (Policies, Explore, Contact + socials). */
+const COLS: { title: string; links: FooterLink[] }[] = [
   {
-    title: "Shop",
+    title: "Policies",
     links: [
-      { label: "The collection", href: "#collection" },
-      { label: "Hoodies", href: "#hoodie-drop" },
-      { label: "Signature jacket", href: "#rail" },
-      { label: "Gift cards", href: "#" },
+      { label: "Search", href: "/search" },
+      { label: "Return and Refund Policy", href: "/policies/return-policy" },
+      { label: "Shipping Policy", href: "/policies/shipping-policy" },
+      { label: "Terms of Services", href: "/policies/terms-of-service" },
+      { label: "Privacy Policy", href: "/policies/privacy-policy" },
     ],
   },
   {
-    title: "Help",
+    title: "Explore",
     links: [
-      { label: "Shipping", href: "#" },
-      { label: "Returns", href: "#" },
-      { label: "Size guide", href: "#" },
-      { label: "Contact", href: "#" },
-    ],
-  },
-  {
-    title: "Follow",
-    links: [
-      { label: "Instagram", href: "https://www.instagram.com/blacmelo" },
-      { label: "TikTok", href: "#" },
+      { label: "Home", href: "/" },
+      { label: "Shop", href: "#collection" },
+      { label: "About Us", href: "/about" },
+      { label: "Contact Us", href: "/contact" },
+      { label: "FAQ", href: "/faq" },
     ],
   },
 ];
 
+const CONTACT_LINKS: FooterLink[] = [
+  { label: STORE_INFO.supportEmail, href: `mailto:${STORE_INFO.supportEmail}` },
+  ...(STORE_INFO.phone ? [{ label: STORE_INFO.phone.display, href: `tel:${STORE_INFO.phone.tel}` }] : []),
+];
+
+const SOCIAL_LINKS: FooterLink[] = [
+  { label: "Instagram", href: "https://www.instagram.com/blacmelo/" },
+  { label: "Facebook", href: "https://www.facebook.com/blacmelo" },
+  ...(STORE_INFO.whatsapp ? [{ label: "WhatsApp", href: `https://wa.me/${STORE_INFO.whatsapp}` }] : []),
+];
+
 export default function Footer() {
   const { scrollTo } = useSmooth();
-  const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "error" | "done">("idle");
   const root = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -61,21 +70,38 @@ export default function Footer() {
     { scope: root }
   );
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setState("error");
-    // TODO: connect to your email platform (Klaviyo, Mailchimp, Shopify customers)
-    setState("done");
-  };
-
   const link = (href: string) => (e: React.MouseEvent) => {
     if (href === "#collection") {
       e.preventDefault();
       openCollection();
+    } else if (href === "#top") {
+      e.preventDefault();
+      scrollTo(0);
     } else if (href.startsWith("#") && href.length > 1) {
       e.preventDefault();
       scrollTo(href);
     }
+  };
+
+  const cls = "text-bone/85 transition-colors hover:text-bone";
+  const footerLink = (l: FooterLink) => {
+    if (l.href.startsWith("/"))
+      return (
+        <Link to={l.href} prefetch="intent" className={cls}>
+          {l.label}
+        </Link>
+      );
+    const external = l.href.startsWith("http");
+    return (
+      <a
+        href={l.href}
+        onClick={link(l.href)}
+        {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+        className={cls}
+      >
+        {l.label}
+      </a>
+    );
   };
 
   return (
@@ -86,61 +112,43 @@ export default function Footer() {
           <p className="mt-6 max-w-[36ch] text-[14px] leading-relaxed text-bone/60">
             Early access to new pieces and private sales. We only write when there is something worth reading.
           </p>
-          {state === "done" ? (
-            <p role="status" className="mt-10 flex items-center gap-3 text-[15px]">
-              You&apos;re in. Look out for our first letter.
-            </p>
-          ) : (
-            <form onSubmit={submit} noValidate className="mt-10 max-w-md">
-              <label htmlFor="club-email" className="text-[13px] text-bone/55">
-                Email address
-              </label>
-              <div className="mt-2 flex border-b border-bone/30 transition-colors focus-within:border-bone">
-                <input
-                  id="club-email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (state === "error") setState("idle");
-                  }}
-                  aria-invalid={state === "error"}
-                  aria-describedby="club-error"
-                  className="flex-1 bg-transparent py-3 text-[16px] outline-none placeholder:text-bone/30"
-                  placeholder="you@example.com"
-                />
-                <button type="submit" className="group flex items-center gap-3 pl-4 text-[14px]">
-                  Join
-                </button>
-              </div>
-              <p id="club-error" role="alert" className={`mt-3 text-[13px] ${state === "error" ? "" : "invisible"}`}>
-                Enter a valid email address, like name@example.com.
-              </p>
-            </form>
-          )}
+          {/* Same as the live site: the club is a Shopify customer account, so this starts Shopify's sign-in / sign-up flow */}
+          <Link
+            to="/account/login"
+            className="mt-10 inline-flex items-center gap-3 border-b border-bone/30 pb-2 text-[15px] transition-colors hover:border-bone"
+          >
+            Join the club <span aria-hidden>→</span>
+          </Link>
         </div>
 
-        <nav className="col-span-12 grid grid-cols-3 gap-6 md:col-span-6 md:col-start-7" aria-label="Footer">
+        <nav
+          className="col-span-12 grid grid-cols-2 gap-x-6 gap-y-12 md:col-span-7 md:col-start-6 md:grid-cols-3"
+          aria-label="Footer"
+        >
           {COLS.map((c) => (
             <div key={c.title}>
               <h3 className="text-[13px] text-bone/45">{c.title}</h3>
               <ul className="mt-5 space-y-3 text-[14px]">
                 {c.links.map((l) => (
-                  <li key={l.label}>
-                    <a
-                      href={l.href}
-                      onClick={link(l.href)}
-                      {...(l.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
-                      className="text-bone/85 transition-colors hover:text-bone"
-                    >
-                      {l.label}
-                    </a>
-                  </li>
+                  <li key={l.label}>{footerLink(l)}</li>
                 ))}
               </ul>
             </div>
           ))}
+          <div className="col-span-2 md:col-span-1">
+            <h3 className="text-[13px] text-bone/45">Contact</h3>
+            <ul className="mt-5 space-y-3 text-[14px]">
+              {CONTACT_LINKS.map((l) => (
+                <li key={l.label}>{footerLink(l)}</li>
+              ))}
+              <li className="text-bone/55">Available {STORE_INFO.supportHours}</li>
+            </ul>
+            <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-[14px]" aria-label="Social">
+              {SOCIAL_LINKS.map((l) => (
+                <li key={l.label}>{footerLink(l)}</li>
+              ))}
+            </ul>
+          </div>
         </nav>
 
         <div className="col-span-12 flex flex-col justify-between gap-3 border-t border-bone/10 pt-6 text-[12px] text-bone/45 md:flex-row">

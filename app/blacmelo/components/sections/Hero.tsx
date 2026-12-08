@@ -18,6 +18,12 @@ const WORD = "BLACMELO".split("");
  * and presses flat into the graphic word. Then, in one motion, the white lifts away to reveal
  * the black page while the word sinks and grows into the giant BLACMELO across the bottom.
  */
+/**
+ * The opening plays once per visit. Coming back to the homepage from another page (logo, Home link)
+ * goes straight to the hero instead of replaying it, so it doesn't feel like a reload.
+ */
+let introPlayed = false;
+
 export default function Hero() {
   const root = useRef<HTMLElement>(null);
   const { stop, start } = useSmooth();
@@ -45,6 +51,14 @@ export default function Hero() {
       });
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
+        if (introPlayed) {
+          gsap.set([loader, lightWrap], { autoAlpha: 0, display: "none" });
+          gsap.set(q("[data-letter]"), { yPercent: 0 });
+          gsap.set([...q("[data-fade]"), nav], { autoAlpha: 1, y: 0 });
+          start();
+          return;
+        }
+        introPlayed = true;
         stop();
         gsap.set(q("[data-letter]"), { yPercent: 102 });
         gsap.set(q("[data-fade]"), { autoAlpha: 0, y: 14 });

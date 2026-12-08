@@ -1,13 +1,6 @@
+import { usePageImages } from '~/lib/pageImages';
 import { useLoaderData } from 'react-router';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
-import banner1 from '~/assets/banner_images/1.jpeg';
-import banner2 from '~/assets/banner_images/2.jpeg';
-import banner3 from '~/assets/banner_images/3.jpeg';
-import aboutContactStyles from '~/styles/pages/about-contact.css?url';
-
-export const links = () => [
-  { rel: 'stylesheet', href: aboutContactStyles },
-];
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
   return [
@@ -24,11 +17,12 @@ export async function loader({ context, request }: LoaderFunctionArgs) {
 }
 
 export default function About() {
+  const img = usePageImages();
   return (
     <div className="about-page">
       {/* Hero Section */}
       <section className="about-hero-section" style={{
-        backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url(${banner1})`
+        backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url(${img.hero})`
       }}>
         <div className="about-hero-overlay">
           <p className="about-hero-subtitle">WELCOME TO</p>
@@ -72,7 +66,7 @@ export default function About() {
       <section className="about-vision-section">
         <div className="about-vision-image">
           <img
-            src={banner2}
+            src={img.hoodies}
             alt="BLACMELO Vision - Desert landscape"
           />
         </div>
@@ -127,7 +121,7 @@ export default function About() {
         </div>
         <div className="about-content-image">
           <img
-            src={banner3}
+            src={img.campaign}
             alt="BLACMELO Collection"
           />
         </div>
