@@ -2,7 +2,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { pieceById, type Piece, type Shot } from "~/blacmelo/data/catalogue";
 import { handleFor } from "~/blacmelo/shopify";
 import { formatPrice } from "~/blacmelo/data/products";
@@ -77,6 +77,28 @@ export default function Drop({
   const root = useRef<HTMLElement>(null);
   const { pieces } = useStore();
   const shown = buildTiles(pieces, handles, tiles);
+
+  // the sliding row: which ends it can still move towards, and one card's step per arrow press
+  const track = useRef<HTMLUListElement>(null);
+  const [edges, setEdges] = useState({ start: false, end: true });
+  const measure = useCallback(() => {
+    const t = track.current;
+    if (!t) return;
+    const start = t.scrollLeft > 4;
+    const end = t.scrollLeft + t.clientWidth < t.scrollWidth - 4;
+    setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
+  }, []);
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure, shown.length]);
+  const slide = (dir: number) => {
+    const t = track.current;
+    const card = t?.querySelector<HTMLElement>("[data-slide]");
+    if (!t || !card) return;
+    t.scrollBy({ left: dir * (card.offsetWidth + 2), behavior: "smooth" });
+  };
   const href = target === "rail" ? "#rail" : "#collection";
   const open = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -103,7 +125,7 @@ export default function Drop({
   return (
     <section ref={root} id={id} className="bg-bone text-ink" aria-labelledby={`${id}-title`}>
       {/* Section head */}
-      <div className="flex items-end justify-between gap-4 px-[5vw] pb-6 pt-[12svh] md:px-[4vw] md:pb-8 md:pt-[14vh]">
+      <div className="flex flex-col items-start gap-5 px-[5vw] md:flex-row md:items-end md:justify-between md:gap-4 pb-6 pt-[12svh] md:px-[4vw] md:pb-8 md:pt-[14vh]">
         <div data-rise>
           {eyebrow && <p className="mb-3 text-[11px] uppercase tracking-[0.18em] text-ink/55">{eyebrow}</p>}
           <h2 id={`${id}-title`} className="wordmark text-[10vw] md:text-[clamp(3rem,6vw,6.5rem)]">
@@ -120,10 +142,15 @@ export default function Drop({
         </a>
       </div>
 
-      {/* The close-ups: the photograph, the name, the price, and Buy now */}
-      <ul className="grid grid-cols-2 gap-[2px] pb-[2px] md:grid-cols-4">
+      {/* The close-ups, as a sliding row: swipe on phones, arrows (or trackpad) on desktop */}
+      <div className="relative">
+      <ul
+        ref={track}
+        onScroll={measure}
+        className="no-scrollbar flex snap-x snap-mandatory gap-[2px] overflow-x-auto overscroll-x-contain pb-[2px]"
+      >
         {shown.map(({ key, piece, main, hover, alt }) => (
-          <li key={key} data-rise className="flex flex-col bg-bone">
+          <li key={key} data-rise data-slide className="flex w-[78vw] shrink-0 snap-start flex-col bg-bone sm:w-[46vw] md:w-[31vw] xl:w-[27vw]">
             <a
               href={COLLECTION_HASH}
               onClick={(e) => {
@@ -163,13 +190,34 @@ export default function Drop({
                 <button onClick={() => openProduct(piece.id)} className="piece-name text-left text-[4.4vw] text-wine-dark hover:underline md:text-[clamp(1.25rem,1.7vw,1.9rem)]">
                   {piece.name}
                 </button>
-                <span className="text-[12px] tabular-nums text-wine-dark md:text-[13px]">{formatPrice(piece.price)}</span>
+                <span className="shrink-0 text-right text-[12px] tabular-nums text-wine-dark md:text-[13px]">
+                  {piece.compareAt ? <s className="mr-1.5 text-wine-dark/45">{formatPrice(piece.compareAt)}</s> : null}
+                  {formatPrice(piece.price)}
+                </span>
               </p>
               <BuyNow piece={piece} />
             </div>
           </li>
         ))}
       </ul>
+      {/* arrows: desktop only, shown when there is more to slide to */}
+      {[-1, 1].map((dir) => {
+        const can = dir < 0 ? edges.start : edges.end;
+        return (
+          <button
+            key={dir}
+            onClick={() => slide(dir)}
+            disabled={!can}
+            aria-label={dir < 0 ? "Previous products" : "Next products"}
+            className={`absolute top-[calc((31vw*4/3)/2)] z-10 hidden size-12 -translate-y-1/2 place-items-center bg-bone/90 text-wine-dark shadow-sm backdrop-blur transition-opacity duration-300 hover:bg-bone md:grid xl:top-[calc((27vw*4/3)/2)] ${
+              dir < 0 ? "left-4" : "right-4"
+            } ${can ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          >
+            <span aria-hidden className="text-[18px]">{dir < 0 ? "←" : "→"}</span>
+          </button>
+        );
+      })}
+      </div>
 
     </section>
   );

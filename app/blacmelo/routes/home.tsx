@@ -17,7 +17,7 @@ import { applyShopData, loadHomePicks, loadShop } from "~/blacmelo/shopify";
 export const links = () => [{ rel: "stylesheet", href: designStyles }];
 
 export const meta: MetaFunction = () => [
-  { title: "BLACMELO | Wear your story" },
+  { title: "BLACMELO | The missing piece of luxury" },
   {
     name: "description",
     content: "BLACMELO is an Indian fashion house making heavyweight oversized tees. The missing piece of luxury.",

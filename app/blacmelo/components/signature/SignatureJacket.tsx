@@ -34,10 +34,27 @@ const DETAILS = [
   { key: "letters", title: "The back", text: "BLACMƎLO in tan suede, stitched across the yoke.", cls: "col-span-2 md:col-span-12", ratio: "aspect-[21/9]" },
 ];
 
+const GHOST_SRC = "/jacket/front-1300.webp";
+
+/** resolves when an image is loaded (or failed), so an animation never starts on an empty picture */
+function loaded(img: HTMLImageElement | undefined | null): Promise<void> {
+  if (!img || (img.complete && img.naturalWidth)) return Promise.resolve();
+  return new Promise((res) => {
+    img.addEventListener("load", () => res(), { once: true });
+    img.addEventListener("error", () => res(), { once: true });
+  });
+}
+const preload = (src: string) => {
+  const i = new Image();
+  i.src = src;
+  return i;
+};
+const wait = (ms: number) => new Promise<void>((res) => setTimeout(res, ms));
+
 /** a copy of the jacket cut-out, laid over a box on the page */
 function ghost(box: Box) {
   const g = document.createElement("img");
-  g.src = "/jacket/front-1300.webp";
+  g.src = GHOST_SRC;
   g.alt = "";
   g.setAttribute("aria-hidden", "true");
   Object.assign(g.style, {
@@ -96,6 +113,18 @@ export default function SignatureJacket() {
 
   const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // warm the cache once the page is idle, so opening the jacket never waits on the network
+  useEffect(() => {
+    const warm = () => {
+      preload(GHOST_SRC);
+      preload(innerWidth >= 768 ? "/jacket/photo-front-1600.webp" : "/jacket/photo-front-900.webp");
+      preload("/jacket/photo-back-900.webp");
+    };
+    const w = window as any;
+    const id = w.requestIdleCallback ? w.requestIdleCallback(warm, { timeout: 4000 }) : setTimeout(warm, 2500);
+    return () => (w.cancelIdleCallback ? w.cancelIdleCallback(id) : clearTimeout(id));
+  }, []);
+
   // the details come up as they scroll into view
   useEffect(() => {
     if (!mounted || !root.current) return;
@@ -128,27 +157,37 @@ export default function SignatureJacket() {
     gsap.set(el, { autoAlpha: 0 });
     gsap.set(q("[data-sj-fade]"), { autoAlpha: 0, y: 14 });
     gsap.set(q("[data-sj-letter]"), { yPercent: 60, autoAlpha: 0 });
-    const from = signatureOrigin();
-    const to = photoBox(el);
-    const g = from && to ? ghost(from) : null;
-    const slot = railSlot();
-    if (g && slot) slot.style.visibility = "hidden";
-    const tl = gsap.timeline({ defaults: { ease: "power3.inOut" }, onComplete: () => g?.remove() });
-    tl.to(el, { autoAlpha: 1, duration: 1.15, ease: "power2.inOut" }, 0);
-    if (g && from && to) {
-      gsap.set(q("[data-sj-front]"), { autoAlpha: 0 });
-      tl.to(g, { ...glide(from, to), duration: 1.3 }, 0)
-        // the photograph fills in around the jacket as it arrives
-        .to(q("[data-sj-front]"), { autoAlpha: 1, duration: 0.55, ease: "power1.out" }, 1.1)
-        .to(g, { autoAlpha: 0, duration: 0.35, ease: "power1.inOut" }, 1.35);
-    }
-    tl.to(q("[data-sj-letter]"), { yPercent: 0, autoAlpha: 1, duration: 1.4, stagger: 0.045, ease: "expo.out" }, 0.75).to(
-      q("[data-sj-fade]"),
-      { autoAlpha: 1, y: 0, duration: 1, stagger: 0.07, ease: "expo.out" },
-      0.95
-    );
+    let tl: gsap.core.Timeline | null = null;
+    let g: HTMLImageElement | null = null;
+    let cancelled = false;
+    // Start only once the jacket cut-out and the front photograph are ready (at most ~0.7s),
+    // so the jacket never leaves its hanger as an empty box.
+    const front = q("[data-sj-front]")[0] as HTMLImageElement | undefined;
+    Promise.race([Promise.all([loaded(preload(GHOST_SRC)), loaded(front)]), wait(700)]).then(() => {
+      if (cancelled) return;
+      const from = signatureOrigin();
+      const to = photoBox(el);
+      g = from && to ? ghost(from) : null;
+      const slot = railSlot();
+      if (g && slot) slot.style.visibility = "hidden";
+      tl = gsap.timeline({ defaults: { ease: "power3.inOut" }, onComplete: () => g?.remove() });
+      tl.to(el, { autoAlpha: 1, duration: 1.15, ease: "power2.inOut" }, 0);
+      if (g && from && to) {
+        gsap.set(q("[data-sj-front]"), { autoAlpha: 0 });
+        tl.to(g, { ...glide(from, to), duration: 1.3 }, 0)
+          // the photograph fills in around the jacket as it arrives
+          .to(q("[data-sj-front]"), { autoAlpha: 1, duration: 0.55, ease: "power1.out" }, 1.1)
+          .to(g, { autoAlpha: 0, duration: 0.35, ease: "power1.inOut" }, 1.35);
+      }
+      tl.to(q("[data-sj-letter]"), { yPercent: 0, autoAlpha: 1, duration: 1.4, stagger: 0.045, ease: "expo.out" }, 0.75).to(
+        q("[data-sj-fade]"),
+        { autoAlpha: 1, y: 0, duration: 1, stagger: 0.07, ease: "expo.out" },
+        0.95
+      );
+    });
     return () => {
-      tl.kill();
+      cancelled = true;
+      tl?.kill();
       g?.remove();
     };
   }, [mounted, route, stop]);
