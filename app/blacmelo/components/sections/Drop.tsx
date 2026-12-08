@@ -55,8 +55,8 @@ function buildTiles(pieces: Piece[], handles: string[] | undefined, fallback: Dr
  */
 export default function Drop({
   id = "drop",
-  eyebrow = "Drop 01",
-  title = "Latest drop",
+  eyebrow,
+  title = "Founder's Collection",
   tiles = TEE_TILES,
   handles,
   target = "collection",
@@ -105,8 +105,8 @@ export default function Drop({
       {/* Section head */}
       <div className="flex items-end justify-between gap-4 px-[5vw] pb-6 pt-[12svh] md:px-[4vw] md:pb-8 md:pt-[14vh]">
         <div data-rise>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-ink/55">{eyebrow}</p>
-          <h2 id={`${id}-title`} className="wordmark mt-3 text-[10vw] md:text-[clamp(3rem,6vw,6.5rem)]">
+          {eyebrow && <p className="mb-3 text-[11px] uppercase tracking-[0.18em] text-ink/55">{eyebrow}</p>}
+          <h2 id={`${id}-title`} className="wordmark text-[10vw] md:text-[clamp(3rem,6vw,6.5rem)]">
             {title}
           </h2>
         </div>

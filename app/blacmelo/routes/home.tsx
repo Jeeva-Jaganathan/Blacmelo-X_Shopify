@@ -65,7 +65,7 @@ export default function Home() {
             <Hero />
             <Drop handles={picks.drop} />
             <Hoodies />
-            <Drop id="hoodie-drop" eyebrow="Collection 02" title="Hoodies" tiles={HOODIE_TILES} handles={picks.hoodies} filter="hoodies" />
+            <Drop id="hoodie-drop" title="Winter Arc Collection" tiles={HOODIE_TILES} handles={picks.hoodies} filter="hoodies" />
             <Rail />
           </main>
           <Footer />

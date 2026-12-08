@@ -208,10 +208,7 @@ export default function Collection() {
 
       {/* title */}
       <section className="px-[5vw] pb-10 pt-[11vh] md:px-[4vw] md:pb-14 md:pt-[13vh]">
-        <p data-c-fade className="text-[12px] uppercase tracking-[0.2em] text-bone/50">
-          Drop 001 · Founders&apos; prices
-        </p>
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-8">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8">
           <h1 className="flex items-start">
             <span className="line-mask">
               <span data-c-word className="wordmark block text-[clamp(2.4rem,10.4vw,11.5rem)]">

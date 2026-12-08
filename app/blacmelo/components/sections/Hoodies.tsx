@@ -70,11 +70,13 @@ export default function Hoodies() {
       </picture>
 
       <div className="absolute left-[5vw] top-[13svh] text-bone md:left-[5vw] md:top-[21vh] md:text-ink">
-        <p data-h-fade className="text-[10px] uppercase tracking-[0.2em] text-bone/70 md:text-[11px] md:text-ink/55">
-          {banner?.eyebrow ?? "Collection 02"}
-        </p>
-        <h2 id="hoodies-title" data-h-fade className="serif mt-2 text-[6vw] italic leading-none md:text-[clamp(1.2rem,1.7vw,1.9rem)]">
-          {banner?.heading ?? "Hoodies collection"}
+        {banner?.eyebrow && (
+          <p data-h-fade className="mb-2 text-[10px] uppercase tracking-[0.2em] text-bone/70 md:text-[11px] md:text-ink/55">
+            {banner.eyebrow}
+          </p>
+        )}
+        <h2 id="hoodies-title" data-h-fade className="serif text-[6vw] italic leading-none md:text-[clamp(1.2rem,1.7vw,1.9rem)]">
+          {banner?.heading ?? "Winter Arc Collection"}
         </h2>
         <a
           data-h-fade
