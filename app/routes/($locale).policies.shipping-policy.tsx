@@ -4,6 +4,8 @@ export const links = () => [
   { rel: 'stylesheet', href: policyStyles },
 ];
 
+import { STORE_INFO } from '~/lib/storeInfo';
+
 export const meta = () => {
   return [{title: 'Shipping Policy | BLACMELO'}];
 };
@@ -18,48 +20,44 @@ export default function ShippingPolicyPage() {
       <div className="policy-content">
         <h2>Shipping Information</h2>
         <p>
-          At BLACMELO, we offer worldwide shipping to bring luxury to your doorstep. All orders are processed 
-          within 1-2 business days and shipped via express courier services.
+          At BLACMELO, we ship across India to bring luxury to your doorstep. All orders are processed and
+          dispatched within 24–48 hours and shipped via express courier partners.
         </p>
 
         <h2>Delivery Times</h2>
         <ul>
-          <li>UAE: 1-2 business days</li>
-          <li>GCC Countries: 2-4 business days</li>
-          <li>Europe: 3-5 business days</li>
-          <li>United States: 4-7 business days</li>
-          <li>Rest of World: 5-10 business days</li>
+          <li>Metro cities: 2–4 business days</li>
+          <li>Rest of India: 4–7 business days</li>
+          <li>Remote and north-eastern pin codes: up to 10 business days</li>
         </ul>
 
         <h2>Shipping Costs</h2>
         <div className="policy-highlight">
           <p>
-            We offer <strong>FREE SHIPPING</strong> on all orders over $100.
+            We offer <strong>FREE SHIPPING</strong> across India on all prepaid orders.
           </p>
         </div>
-        <p>For orders under $100:</p>
-        <ul>
-          <li>UAE: $10</li>
-          <li>GCC Countries: $15</li>
-          <li>International: $25</li>
-        </ul>
+        {STORE_INFO.codEnabled && (
+          <p>Cash on Delivery is available on eligible pin codes; any COD fee is shown at checkout.</p>
+        )}
+        <p>All prices are in INR and include GST. There are no additional duties or taxes on delivery.</p>
 
         <h2>Order Tracking</h2>
         <p>
-          Once your order ships, you'll receive a tracking number via email. You can track your order at any time 
-          through our website or the courier's tracking portal.
+          Once your order ships, you'll receive a tracking link by SMS and email. You can track your order at any
+          time through the courier's tracking portal.
         </p>
 
-        <h2>Customs & Duties</h2>
+        <h2>International Orders</h2>
         <p>
-          International orders may be subject to customs duties and taxes based on your country's regulations. 
-          These charges are the responsibility of the recipient.
+          We currently ship within India only. For international enquiries, please write to us and we will let you
+          know when shipping to your country opens.
         </p>
 
         <h2>Questions?</h2>
         <p>
           For shipping inquiries, please contact us at{' '}
-          <a href="mailto:support@blacmelo.com">support@blacmelo.com</a>
+          <a href={`mailto:${STORE_INFO.supportEmail}`}>{STORE_INFO.supportEmail}</a>
         </p>
       </div>
     </div>
