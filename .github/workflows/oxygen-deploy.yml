@@ -25,17 +25,12 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
-      # main deploys to the storefront's Production environment (its blacmelox2026-...o2.myshopify.dev URL,
-      # not blacmelo.com). Without --env, Oxygen matches environments by Git branch, and since this repo
-      # isn't linked in Shopify admin no environment is tied to "main", so main only made preview URLs.
-      # Every other branch is a preview deployment.
+      # In CI, Oxygen picks the environment from the Git branch (an --env handle is refused in CI).
+      # main reaches the Production environment (blacmelox2026-...o2.myshopify.dev, not blacmelo.com)
+      # only when Production's branch is set to "main" in Shopify admin: Hydrogen > BLACMELO new >
+      # Storefront settings > Environments and variables > Production. Other branches are previews.
       - name: Build and publish to Oxygen
-        run: |
-          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
-            npx shopify hydrogen deploy --env production
-          else
-            npx shopify hydrogen deploy
-          fi
+        run: npx shopify hydrogen deploy
         env:
           SHOPIFY_HYDROGEN_DEPLOYMENT_TOKEN: ${{ secrets.OXYGEN_DEPLOYMENT_TOKEN }}
 
