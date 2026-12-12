@@ -12,6 +12,7 @@ import Footer from "~/blacmelo/components/sections/Footer";
 import Collection from "~/blacmelo/components/collection/Collection";
 import SignatureJacket from "~/blacmelo/components/signature/SignatureJacket";
 import { hoodies } from "~/blacmelo/data/hoodies";
+import { useSiteText } from "~/lib/siteText";
 import { applyShopData, loadHomePicks, loadShop } from "~/blacmelo/shopify";
 
 export const links = () => [{ rel: "stylesheet", href: designStyles }];
@@ -46,6 +47,8 @@ const HOODIE_TILES = ["black", "red", "brown", "green"].map((key) => {
 export default function Home() {
   const { shop, picks } = useLoaderData<typeof loader>();
   applyShopData(shop);
+  // headings editable in Shopify admin: Content > Metaobjects > Site text
+  const text = useSiteText();
 
   return (
     <div className="bm-design">
@@ -63,9 +66,9 @@ export default function Home() {
           <Nav />
           <main id="main">
             <Hero />
-            <Drop handles={picks.drop} />
+            <Drop eyebrow={text.tees_eyebrow} title={text.tees_heading} handles={picks.drop} />
             <Hoodies />
-            <Drop id="hoodie-drop" title="Winter Arc Collection" tiles={HOODIE_TILES} handles={picks.hoodies} filter="hoodies" />
+            <Drop id="hoodie-drop" eyebrow={text.hoodies_eyebrow} title={text.hoodies_heading} tiles={HOODIE_TILES} handles={picks.hoodies} filter="hoodies" />
             <Rail />
           </main>
           <Footer />

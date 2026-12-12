@@ -7,7 +7,7 @@ const JACKET: RailGarment[] = [
   {
     id: "signature-jacket",
     name: "The Signature Jacket",
-    description: "Blue suede, a tan suede collar and cream contrast stitching. BLACMƎLO across the back.",
+    description: "Blue suede, a tan suede collar and cream contrast stitching. BLACMELO across the back.",
     kind: "jacket",
     color: "#2c5574",
     image: "/jacket/rail-front.webp",
@@ -36,6 +36,11 @@ export function railJacketBox(): Box | null {
  * touched.
  */
 export default function Rail() {
+  // the jacket and the "Touch to open" line both open the jacket's page, from the jacket's own outline
+  const openJacket = () => {
+    const box = railJacketBox();
+    openSignature(box ?? undefined);
+  };
   const [railMax, setRailMax] = useState(480);
   useEffect(() => {
     const fit = () => setRailMax(Math.round(Math.max(300, Math.min(580, window.innerHeight * 0.62))));
@@ -57,13 +62,18 @@ export default function Rail() {
           holdFront={0}
           imageBottom={0.72}
           maxHeight={railMax}
-          onPick={() => {
-            const box = railJacketBox();
-            openSignature(box ?? undefined);
-          }}
+          onPick={openJacket}
           className="!bg-transparent pt-0 [&>.-z-10]:hidden [&_[aria-live]_p:first-child]:font-serif [&_[aria-live]_p:first-child]:font-normal [&_[aria-live]_p:first-child]:text-[clamp(1.2rem,1.8vw,1.9rem)] [&_[aria-live]_p:first-child]:italic [&_[aria-live]_p:first-child]:text-ink [&_[aria-live]_p+p]:text-ink/60"
         />
-        <p className="mt-2 text-center text-[10px] uppercase tracking-[0.24em] text-ink/45 md:text-[11px]">Touch to open</p>
+        <div className="mt-2 flex justify-center">
+          <button
+            type="button"
+            onClick={openJacket}
+            className="-my-2 px-4 py-2 text-[10px] uppercase tracking-[0.24em] text-ink/45 transition-colors hover:text-ink md:text-[11px]"
+          >
+            Touch to open
+          </button>
+        </div>
       </div>
     </section>
   );
