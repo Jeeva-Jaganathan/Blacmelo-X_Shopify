@@ -6,6 +6,11 @@
  */
 import { catalogue, type Category, type Piece, type Shot } from "./data/catalogue";
 import { products } from "./data/products";
+
+/** Drops the "LAUNCH OFFER: 15% OFF for 48 hours only." sentence some Shopify descriptions start with. */
+function cleanDescription(text: string) {
+  return text.replace(/^\s*launch offer\b[^.!]*[.!]\s*/i, "");
+}
 import { productInfo } from "./productInfo";
 
 /** catalogue piece id -> Shopify product handle */
@@ -196,7 +201,7 @@ export function toShopData(nodes: any[], qty = new Map<string, number>()): ShopD
     out[n.handle] = {
       handle: n.handle,
       title: n.title,
-      description: n.description ?? "",
+      description: cleanDescription(n.description ?? ""),
       tags: n.tags ?? [],
       colour,
       price,

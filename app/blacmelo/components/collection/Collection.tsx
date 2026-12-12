@@ -11,6 +11,7 @@ import { BagIcon, QtyStepper } from "../Nav";
 import { markViewed, recentIds } from "~/blacmelo/recent";
 import { COLLECTION_HASH, closeCollection, collectionFilter, openSignature, takePendingProduct, type CollectionFilter } from "./route";
 import { handleFor } from "~/blacmelo/shopify";
+import { useSiteText, type SiteText } from "~/lib/siteText";
 import { productInfo, sizeChartFor, type InfoBlock, type Unit } from "~/blacmelo/productInfo";
 
 type Sort = "featured" | "low" | "high";
@@ -26,14 +27,14 @@ const pad = (n: number) => String(n).padStart(2, "0");
  * A curtain of black rises over the homepage; inside, a quiet grid on ash.
  * Hover a piece to see its back (or the photograph) and add a size straight from the grid.
  */
-/** the big heading at the top of the collection, by the category picked */
-const TITLE: Record<CollectionFilter, string> = {
-  all: "Collection",
-  tees: "The Tees",
-  hoodies: "The Hoodies",
-  pants: "The Pants",
-  jackets: "The Jackets",
-};
+/** the big heading at the top of the collection, by the category picked (Shopify admin: Site text) */
+function titleFor(t: SiteText, f: CollectionFilter) {
+  return { all: t.collection_all, tees: t.collection_tees, hoodies: t.collection_hoodies, pants: t.collection_pants, jackets: t.collection_jackets }[f];
+}
+
+/** The jacket is coming soon: it keeps its own room (the band and its page) but isn't sold from the grid. */
+const SHOP_CATEGORIES = CATEGORIES.filter((c) => c.key !== "jackets");
+const shopFilter = (f: CollectionFilter): CollectionFilter => (f === "jackets" ? "all" : f);
 
 export default function Collection() {
   const [route, setRoute] = useState(false);
@@ -47,7 +48,9 @@ export default function Collection() {
   const root = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const { stop, start } = useSmooth();
-  const { count, setBagOpen, pieces: catalogue } = useStore();
+  const { count, setBagOpen, pieces: everything } = useStore();
+  const text = useSiteText();
+  const catalogue = useMemo(() => everything.filter((p) => p.category !== "jackets"), [everything]);
   const catalogueRef = useRef(catalogue);
   catalogueRef.current = catalogue;
 
@@ -58,10 +61,10 @@ export default function Collection() {
       setRoute(on);
       if (on) {
         setMounted(true);
-        setFilter(collectionFilter());
+        setFilter(shopFilter(collectionFilter()));
       }
     };
-    const onFilter = (e: Event) => setFilter((e as CustomEvent<CollectionFilter>).detail);
+    const onFilter = (e: Event) => setFilter(shopFilter((e as CustomEvent<CollectionFilter>).detail));
     const onProduct = () => {
       const id = takePendingProduct();
       if (!id) return;
@@ -152,7 +155,7 @@ export default function Collection() {
 
   const groups = useMemo(
     () =>
-      CATEGORIES.filter((c) => filter === "all" || filter === c.key)
+      SHOP_CATEGORIES.filter((c) => filter === "all" || filter === c.key)
         // an empty category only shows as "coming next" for pants
         .filter((c) => c.key === "pants" || catalogue.some((p) => p.category === c.key))
         .map((c, i) => ({
@@ -166,7 +169,7 @@ export default function Collection() {
 
   const counts = useMemo(() => {
     const m: Record<string, number> = { all: catalogue.length };
-    for (const c of CATEGORIES) m[c.key] = catalogue.filter((p) => p.category === c.key).length;
+    for (const c of SHOP_CATEGORIES) m[c.key] = catalogue.filter((p) => p.category === c.key).length;
     return m;
   }, [catalogue]);
 
@@ -221,7 +224,7 @@ export default function Collection() {
           <h1 className="flex items-start">
             <span className="line-mask">
               <span data-c-word className="wordmark block text-[clamp(2.4rem,10.4vw,11.5rem)]">
-                {TITLE[filter]}
+                {titleFor(text, filter)}
               </span>
             </span>
             <span data-c-fade className="serif ml-2 mt-1 text-[clamp(1.1rem,2.2vw,2.2rem)] italic text-bone/70 md:ml-4">
@@ -238,7 +241,7 @@ export default function Collection() {
       <div className="sticky top-16 z-10 border-y border-bone/10 bg-ink/85 backdrop-blur-md md:top-[72px]">
         <div className="flex items-center justify-between gap-6 px-[5vw] md:px-[4vw]">
           <nav aria-label="Categories" className="no-scrollbar -mx-1 flex overflow-x-auto">
-            {(["all", ...CATEGORIES.map((c) => c.key)] as CollectionFilter[]).map((f) => {
+            {(["all", ...SHOP_CATEGORIES.map((c) => c.key)] as CollectionFilter[]).map((f) => {
               const label = f === "all" ? "All" : CATEGORIES.find((c) => c.key === f)!.label;
               const n = counts[f];
               const on = filter === f;
@@ -522,6 +525,7 @@ function JacketBand() {
  */
 function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => void; onOpen: (p: Piece) => void }) {
   const { add, setBagOpen, count, stock, inBag, pieces } = useStore();
+  const priceLabel = useSiteText().price_label;
   const [size, setSize] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [error, setError] = useState(false);
@@ -533,7 +537,7 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
     const seen = recentIds()
       .filter((id) => id !== piece.id)
       .map((id) => pieces.find((p) => p.id === id))
-      .filter((p): p is Piece => !!p)
+      .filter((p): p is Piece => !!p && p.category !== "jackets")
       .slice(0, 8);
     setRecent(seen);
     markViewed(piece.id);
@@ -592,9 +596,7 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
         {/* the piece */}
         <div className="px-[5vw] pb-16 pt-8 md:px-[3.5vw] md:pt-12">
           <div className="md:sticky md:top-[calc(72px+3rem)]">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-bone/45">
-              {KIND[piece.category]} · Drop 001
-            </p>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-bone/45">{KIND[piece.category]}</p>
             <h1 className="serif mt-3 text-[clamp(2.4rem,4vw,3.8rem)] italic leading-[0.95]">{piece.name}</h1>
             <p className="mt-4 text-[18px] tabular-nums">
               {piece.compareAt ? <s className="mr-3 text-bone/40">{formatPrice(piece.compareAt)}</s> : null}
@@ -603,7 +605,7 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
             {soldOut ? (
               <p className="mt-1 text-[12px] text-bone/45">Sold out</p>
             ) : (
-              <p className="mt-1 text-[13px] font-bold uppercase tracking-[0.08em] text-[#ff3b30]">Launch offer price</p>
+              <p className="mt-1 text-[13px] font-bold uppercase tracking-[0.08em] text-[#ff3b30]">{priceLabel}</p>
             )}
 
             <Description key={piece.id} text={piece.description} />

@@ -27,6 +27,7 @@ import { ANNOUNCEMENT_BAR_QUERY } from '~/graphql/AnnouncementBarQuery';
 import { parseDynamicHeaderMenu } from '~/lib/dynamicHeaderMenu';
 import { parseAnnouncementBar, getFallbackAnnouncements } from '~/lib/announcementBar';
 import { BANNERS_QUERY, parseBanners } from '~/lib/banners';
+import { SITE_TEXT_QUERY, parseSiteText } from '~/lib/siteText';
 import menuManImage from '~/assets/menu/menu_man.jpeg';
 import menuWomanImage from '~/assets/menu/menu_woman.jpeg';
 
@@ -109,7 +110,7 @@ export async function loader(args: Route.LoaderArgs) {
 async function loadCriticalData({ context }: Route.LoaderArgs) {
   const { storefront } = context;
 
-  const [header, dynamicMenuData, announcementData, bannerData] = await Promise.all([
+  const [header, dynamicMenuData, announcementData, bannerData, siteTextData] = await Promise.all([
     storefront.query(HEADER_QUERY, {
       cache: storefront.CacheLong(),
       variables: {
@@ -140,6 +141,13 @@ async function loadCriticalData({ context }: Route.LoaderArgs) {
       console.error('Error fetching banners:', error);
       return null;
     }),
+    // Site text editable in Shopify admin (Content > Metaobjects > Site text); empty fields use built-in text
+    storefront.query(SITE_TEXT_QUERY, {
+      cache: storefront.CacheShort(),
+    }).catch((error: Error) => {
+      console.error('Error fetching site text:', error);
+      return null;
+    }),
   ]);
 
   // Parse dynamic menu data
@@ -154,8 +162,9 @@ async function loadCriticalData({ context }: Route.LoaderArgs) {
 
 
   const banners = parseBanners(bannerData);
+  const siteText = parseSiteText(siteTextData);
 
-  return { header, menMenuConfig, womenMenuConfig, announcements, banners };
+  return { header, menMenuConfig, womenMenuConfig, announcements, banners, siteText };
 }
 
 /**

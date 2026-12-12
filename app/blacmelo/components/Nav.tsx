@@ -7,6 +7,7 @@ import { formatPrice } from "~/blacmelo/data/products";
 import type { Piece } from "~/blacmelo/data/catalogue";
 import Logo from "./art/Logo";
 import { Link, useLocation } from "react-router";
+import { tickerLines, useSiteText } from "~/lib/siteText";
 
 type Item = { label: string; note: string; go: CollectionFilter | "jacket" };
 /** shop menu, counted from what's actually on sale */
@@ -30,10 +31,12 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-const RUN = ["Launch offer for first 48 hours - 15% off"];
 
 /** The strip above the header: one line that keeps moving */
 function Runner() {
+  // the messages come from Shopify admin (Content > Metaobjects > Site text > Ticker), one per line
+  const RUN = tickerLines(useSiteText());
+  if (RUN.length === 0) return null;
   // repeat short lists so one copy of the line is always wider than the screen
   let items = RUN;
   while (items.length < 8) items = items.concat(RUN);
