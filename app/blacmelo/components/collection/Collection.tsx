@@ -26,6 +26,15 @@ const pad = (n: number) => String(n).padStart(2, "0");
  * A curtain of black rises over the homepage; inside, a quiet grid on ash.
  * Hover a piece to see its back (or the photograph) and add a size straight from the grid.
  */
+/** the big heading at the top of the collection, by the category picked */
+const TITLE: Record<CollectionFilter, string> = {
+  all: "Collection",
+  tees: "The Tees",
+  hoodies: "The Hoodies",
+  pants: "The Pants",
+  jackets: "The Jackets",
+};
+
 export default function Collection() {
   const [route, setRoute] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -212,11 +221,11 @@ export default function Collection() {
           <h1 className="flex items-start">
             <span className="line-mask">
               <span data-c-word className="wordmark block text-[clamp(2.4rem,10.4vw,11.5rem)]">
-                Collection
+                {TITLE[filter]}
               </span>
             </span>
             <span data-c-fade className="serif ml-2 mt-1 text-[clamp(1.1rem,2.2vw,2.2rem)] italic text-bone/70 md:ml-4">
-              ({pad(catalogue.length)})
+              ({pad(total)})
             </span>
           </h1>
           <p data-c-fade className="max-w-[34ch] pb-1 text-[14px] leading-relaxed text-bone/60">
@@ -530,12 +539,6 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
     markViewed(piece.id);
   }, [piece.id, pieces]);
 
-  // similar: same category first (in stock before sold out), then the rest of the collection
-  const similar = useMemo(() => {
-    const others = pieces.filter((p) => p.id !== piece.id);
-    const rank = (p: Piece) => (p.category === piece.category ? 0 : 2) + (p.soldOut ? 1 : 0);
-    return [...others].sort((a, b) => rank(a) - rank(b)).slice(0, 8);
-  }, [pieces, piece.id, piece.category]);
   // every photo of the product in Shopify; the designer's pictures only if Shopify has none
   const views: GalleryShot[] = piece.media?.length
     ? piece.media.map((g) => ({ src: g.src, srcSet: g.srcSet, photo: true, alt: g.alt }))
@@ -564,6 +567,7 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
       role="dialog"
       aria-modal="true"
       aria-label={piece.name}
+      data-product-page
       data-lenis-prevent
       className="animate-in fade-in slide-in-from-bottom-3 fixed inset-0 z-30 overflow-y-auto bg-ink text-bone duration-500"
     >
@@ -596,7 +600,11 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
               {piece.compareAt ? <s className="mr-3 text-bone/40">{formatPrice(piece.compareAt)}</s> : null}
               {formatPrice(piece.price)}
             </p>
-            <p className="mt-1 text-[12px] text-bone/45">{soldOut ? "Sold out" : "Founders\u2019 price"}</p>
+            {soldOut ? (
+              <p className="mt-1 text-[12px] text-bone/45">Sold out</p>
+            ) : (
+              <p className="mt-1 text-[13px] font-bold uppercase tracking-[0.08em] text-[#ff3b30]">Launch offer price</p>
+            )}
 
             <Description key={piece.id} text={piece.description} />
             {(piece.colour || piece.details.length > 0) && (
@@ -693,7 +701,6 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
       </div>
 
       {recent.length > 0 && <Row title="Recently viewed" pieces={recent} onOpen={onOpen} />}
-      {similar.length > 0 && <Row title="Explore similar" pieces={similar} onOpen={onOpen} />}
 
     </div>
   );

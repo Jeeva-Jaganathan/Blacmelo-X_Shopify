@@ -1,10 +1,7 @@
 
 import gsap from "gsap";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { closeSignature, openProduct, SIGNATURE_HASH, signatureOrigin, type Box } from "../collection/route";
-import { useStore } from "../providers/Store";
-import { formatPrice } from "~/blacmelo/data/products";
-import { handleFor } from "~/blacmelo/shopify";
+import { closeSignature, SIGNATURE_HASH, signatureOrigin, type Box } from "../collection/route";
 import { useSmooth } from "../providers/SmoothScroll";
 import { railJacketBox } from "../sections/Rail";
 
@@ -31,7 +28,7 @@ const DETAILS = [
   { key: "collar", title: "The collar", text: "Tan suede, cut wide and lying flat.", cls: "col-span-2 md:col-span-7 md:row-span-2", ratio: "aspect-[4/5] md:aspect-auto md:h-full" },
   { key: "pocket", title: "The pockets", text: "Flapped at the chest, patched below.", cls: "md:col-span-5", ratio: "aspect-[4/5] md:aspect-[5/4]" },
   { key: "cuff", title: "The stitch", text: "Cream topstitching, doubled at every edge.", cls: "md:col-span-5", ratio: "aspect-[4/5] md:aspect-[5/4]" },
-  { key: "letters", title: "The back", text: "BLACMƎLO in tan suede, stitched across the yoke.", cls: "col-span-2 md:col-span-12", ratio: "aspect-[21/9]" },
+  { key: "letters", title: "The back", text: "BLACMELO in tan suede, stitched across the yoke.", cls: "col-span-2 md:col-span-12", ratio: "aspect-[21/9]" },
 ];
 
 const GHOST_SRC = "/jacket/front-1300.webp";
@@ -290,7 +287,7 @@ export default function SignatureJacket() {
         >
           {WORD.map((c, i) => (
             <span key={i} data-sj-letter className="inline-block">
-              {i === 5 ? <span className="inline-block -scale-x-100">{c}</span> : c}
+              {c}
             </span>
           ))}
         </p>
@@ -303,7 +300,7 @@ export default function SignatureJacket() {
             The Signature Jacket
           </h2>
           <p data-sj-fade className="mt-6 max-w-[38ch] text-[14px] leading-relaxed md:text-[15px]" style={{ color: `${CREAM}cc` }}>
-            Cut from blue suede and finished with care: a tan suede collar, cream topstitching along every seam, and BLACMƎLO
+            Cut from blue suede and finished with care: a tan suede collar, cream topstitching along every seam, and BLACMELO
             set across the back in tan.
           </p>
           <dl data-sj-fade className="mt-8 max-w-[34ch] border-t border-[#d8b47c]/25">
@@ -342,7 +339,7 @@ export default function SignatureJacket() {
                 src="/jacket/photo-back-900.webp"
                 srcSet="/jacket/photo-back-900.webp 900w, /jacket/photo-back-1600.webp 1600w"
                 sizes="(min-width: 768px) 25vw, 37vw"
-                alt="The signature jacket from the back: BLACMƎLO in tan suede letters across the yoke."
+                alt="The signature jacket from the back: BLACMELO in tan suede letters across the yoke."
                 className="block aspect-[1792/2400] w-full object-cover shadow-[0_40px_60px_-30px_rgba(0,0,0,0.6)]"
               />
               <figcaption className="mt-3 text-[10px] uppercase tracking-[0.22em] text-[#d8b47c]/70 md:text-[11px]">Back</figcaption>
@@ -407,32 +404,17 @@ export default function SignatureJacket() {
   );
 }
 
-/** Shop the jacket: opens its product page (sizes, quantity, add to bag). Back returns here. */
+/** The jacket isn't on sale yet: "Coming soon" stands where the shop buttons were. */
 function ShopJacket({ variant = "button" }: { variant?: "button" | "link" }) {
-  const { pieces } = useStore();
-  const piece = pieces.find((p) => handleFor(p.id) === handleFor("signature"));
-  if (!piece) return null;
-  const go = () => openProduct("signature");
   if (variant === "link")
     return (
-      <button
-        data-sj-fade
-        type="button"
-        onClick={go}
-        className="border-b border-[#d8b47c]/50 pb-1 text-[11px] uppercase tracking-[0.2em] text-[#d8b47c] transition-colors hover:border-[#d8b47c]"
-      >
-        Shop
-      </button>
+      <span data-sj-fade className="border-b border-transparent pb-1 text-[11px] uppercase tracking-[0.2em] text-[#d8b47c]">
+        Coming soon
+      </span>
     );
   return (
-    <button
-      type="button"
-      onClick={go}
-      className="group inline-flex items-center gap-4 bg-[#d8b47c] px-7 py-4 text-[11px] uppercase tracking-[0.22em] text-[#132838] transition-colors hover:bg-[#efe3cf]"
-    >
-      {piece.soldOut ? "View the jacket · Sold out" : "Shop the jacket"}
-      <span className="tabular-nums tracking-normal">{formatPrice(piece.price)}</span>
-      <span aria-hidden className="transition-transform duration-500 group-hover:translate-x-1">→</span>
-    </button>
+    <span className="inline-flex cursor-default items-center border border-[#d8b47c]/60 px-7 py-4 text-[11px] uppercase tracking-[0.22em] text-[#d8b47c]">
+      Coming soon
+    </span>
   );
 }
