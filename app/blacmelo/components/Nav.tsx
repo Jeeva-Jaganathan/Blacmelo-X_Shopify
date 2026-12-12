@@ -30,20 +30,17 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-const RUN = [
-  "The first drop is here",
-  "Crafted to stand apart",
-  "Made in limited numbers",
-  "Founders’ pricing, for a limited time",
-  "The missing piece of luxury",
-];
+const RUN = ["Launch offer for first 48 hours - 15% off"];
 
 /** The strip above the header: one line that keeps moving */
 function Runner() {
+  // repeat short lists so one copy of the line is always wider than the screen
+  let items = RUN;
+  while (items.length < 8) items = items.concat(RUN);
   const line = (
     <span className="flex shrink-0 items-center">
-      {RUN.map((t) => (
-        <span key={t} className="flex items-center">
+      {items.map((t, i) => (
+        <span key={i} className="flex items-center">
           <span className="px-6 md:px-9">{t}</span>
           <span aria-hidden className="text-bone/45">✦</span>
         </span>
