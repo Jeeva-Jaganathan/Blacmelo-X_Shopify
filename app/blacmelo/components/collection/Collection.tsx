@@ -34,7 +34,8 @@ function titleFor(t: SiteText, f: CollectionFilter) {
 
 /** The jacket is coming soon: it keeps its own room (the band and its page) but isn't sold from the grid. */
 const SHOP_CATEGORIES = CATEGORIES.filter((c) => c.key !== "jackets");
-const shopFilter = (f: CollectionFilter): CollectionFilter => (f === "jackets" ? "all" : f);
+/** pants and jackets are coming soon: their tabs show but can't be picked */
+const shopFilter = (f: CollectionFilter): CollectionFilter => (f === "jackets" || f === "pants" ? "all" : f);
 
 export default function Collection() {
   const [route, setRoute] = useState(false);
@@ -241,10 +242,23 @@ export default function Collection() {
       <div className="sticky top-16 z-10 border-y border-bone/10 bg-ink/85 backdrop-blur-md md:top-[72px]">
         <div className="flex items-center justify-between gap-6 px-[5vw] md:px-[4vw]">
           <nav aria-label="Categories" className="no-scrollbar -mx-1 flex overflow-x-auto">
-            {(["all", ...SHOP_CATEGORIES.map((c) => c.key)] as CollectionFilter[]).map((f) => {
+            {(["all", ...CATEGORIES.map((c) => c.key)] as CollectionFilter[]).map((f) => {
               const label = f === "all" ? "All" : CATEGORIES.find((c) => c.key === f)!.label;
               const n = counts[f];
               const on = filter === f;
+              // pants and the jacket show in the bar but aren't open yet
+              if (f === "pants" || f === "jackets") {
+                return (
+                  <span
+                    key={f}
+                    aria-disabled="true"
+                    className="flex shrink-0 cursor-default select-none items-center gap-2 px-1 py-4 pr-3.5 text-[13px] text-bone/30 md:pr-8 md:text-[14px]"
+                  >
+                    {label}
+                    <sup className="soon-glitter text-[9px] uppercase tracking-[0.12em]">Coming soon</sup>
+                  </span>
+                );
+              }
               return (
                 <button
                   key={f}
