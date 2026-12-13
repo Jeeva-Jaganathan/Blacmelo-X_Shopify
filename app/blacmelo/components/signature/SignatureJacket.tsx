@@ -249,6 +249,7 @@ export default function SignatureJacket() {
       aria-modal="true"
       aria-labelledby="sj-title"
       data-lenis-prevent
+      data-signature-room
       className="fixed inset-0 z-[79] overflow-y-auto overflow-x-hidden"
       style={{ opacity: 0, visibility: "hidden", background: SUEDE_DEEP, color: TAN }}
     >
@@ -257,7 +258,6 @@ export default function SignatureJacket() {
         className="pointer-events-none fixed inset-0"
         style={{ background: `radial-gradient(ellipse 80% 70% at 62% 42%, #2d5677 0%, ${SUEDE} 40%, ${SUEDE_DEEP} 100%)` }}
       />
-      <div aria-hidden className="grain pointer-events-none fixed inset-0 opacity-60 mix-blend-overlay" />
 
       {/* header */}
       <div className="sticky top-0 z-20 flex items-start justify-between px-[5vw] pb-8 pt-6 md:px-[4vw] md:pt-7" style={{ background: `linear-gradient(to bottom, ${SUEDE_DEEP} 0%, ${SUEDE_DEEP}e6 45%, transparent 100%)` }}>

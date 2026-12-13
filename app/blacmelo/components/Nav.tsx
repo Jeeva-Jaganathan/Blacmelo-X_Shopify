@@ -9,7 +9,7 @@ import Logo from "./art/Logo";
 import { Link, useLocation } from "react-router";
 import { tickerLines, useSiteText } from "~/lib/siteText";
 
-type Item = { label: string; note: string; go: CollectionFilter | "jacket" };
+type Item = { label: string; note: string; go: CollectionFilter | "jacket"; soon?: boolean };
 /** shop menu, counted from what's actually on sale */
 const menuItems = (pieces: Piece[]): Item[] => {
   const n = (c: Piece["category"]) => pieces.filter((p) => p.category === c).length;
@@ -17,16 +17,10 @@ const menuItems = (pieces: Piece[]): Item[] => {
   return [
     { label: "T-shirts", note: note("tees"), go: "tees" },
     { label: "Hoodies", note: note("hoodies"), go: "hoodies" },
-    { label: "Pants", note: note("pants"), go: "pants" },
-    { label: "Jackets", note: "Signature", go: "jacket" },
+    { label: "Pants", note: "Coming soon", go: "pants", soon: true },
+    { label: "Jackets", note: "Coming soon", go: "jacket", soon: true },
   ];
 };
-const TILES: { label: string; src: string; go: CollectionFilter | "jacket" }[] = [
-  { label: "Shop t-shirts", src: "/campaign/drop-afterlife-700.webp", go: "tees" },
-  { label: "Shop hoodies", src: "/hoodies/green-640.webp", go: "hoodies" },
-  { label: "The Signature Jacket", src: "/jacket/photo-front-900.webp", go: "jacket" },
-];
-
 function pad(n: number) {
   return String(n).padStart(2, "0");
 }
@@ -263,7 +257,7 @@ export default function Nav() {
           className="absolute inset-x-0 top-0 bg-bone text-ink transition-[clip-path] duration-700 ease-[var(--ease-luxe)]"
           style={{ clipPath: open ? "inset(0 0 0% 0)" : "inset(0 0 100% 0)" }}
         >
-          <div className="grid gap-10 px-[5vw] pb-8 pt-32 md:grid-cols-[minmax(220px,1fr)_2.4fr] md:gap-[4vw] md:px-[4vw] md:pb-10 md:pt-36">
+          <div className="grid gap-10 px-[5vw] pb-8 pt-32 md:gap-[4vw] md:px-[4vw] md:pb-10 md:pt-36">
             <div>
               <p className={`text-[11px] uppercase tracking-[0.2em] text-ink/45 transition-opacity duration-500 ${open ? "opacity-100 delay-200" : "opacity-0"}`}>
                 Shop
@@ -271,6 +265,18 @@ export default function Nav() {
               <ul className="mt-5 flex flex-col">
                 {menuItems(pieces).map((it, i) => (
                   <li key={it.label} className="line-mask">
+                    {it.soon ? (
+                      <span
+                        aria-disabled="true"
+                        className={`flex w-full cursor-default select-none flex-col items-start py-1.5 transition-[transform,opacity] duration-700 ease-[var(--ease-luxe)] ${
+                          open ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
+                        }`}
+                        style={{ transitionDelay: open ? `${180 + i * 60}ms` : "0ms" }}
+                      >
+                        <span className="soon-glitter text-[10px] uppercase tracking-[0.14em] md:text-[11px]">{it.note}</span>
+                        <span className="piece-name text-[clamp(1.9rem,3vw,3rem)] leading-[1.15] text-wine-dark/35">{it.label}</span>
+                      </span>
+                    ) : (
                     <button
                       data-shop-item
                       onClick={() => go(it.go)}
@@ -285,6 +291,7 @@ export default function Nav() {
                       </span>
                       <sup className="text-[10px] uppercase tracking-[0.12em] text-wine-dark/60">{it.note}</sup>
                     </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -299,33 +306,6 @@ export default function Nav() {
               </button>
             </div>
 
-            <div className="no-scrollbar -mx-[5vw] flex gap-2 overflow-x-auto px-[5vw] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
-              {TILES.map((t, i) => (
-                <button
-                  key={t.label}
-                  onClick={() => go(t.go)}
-                  tabIndex={open ? 0 : -1}
-                  className={`group w-[62vw] shrink-0 text-left transition-[transform,opacity] duration-700 ease-[var(--ease-luxe)] md:w-auto ${
-                    open ? "translate-y-0 opacity-100" : "-translate-y-4 opacity-0"
-                  }`}
-                  style={{ transitionDelay: open ? `${260 + i * 80}ms` : "0ms" }}
-                >
-                  <span className="relative block aspect-[4/5] overflow-hidden bg-ash md:aspect-[4/4.6]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={t.src}
-                      alt=""
-                      loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1.2s] ease-[var(--ease-luxe)] group-hover:scale-[1.04]"
-                    />
-                  </span>
-                  <span className="mt-3 flex items-center justify-between text-[11px] uppercase tracking-[0.16em] text-wine-dark">
-                    {t.label}
-                    <span aria-hidden className="transition-transform duration-500 group-hover:translate-x-1">→</span>
-                  </span>
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       </div>

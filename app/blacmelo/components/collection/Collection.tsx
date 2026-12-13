@@ -34,7 +34,8 @@ function titleFor(t: SiteText, f: CollectionFilter) {
 
 /** The jacket is coming soon: it keeps its own room (the band and its page) but isn't sold from the grid. */
 const SHOP_CATEGORIES = CATEGORIES.filter((c) => c.key !== "jackets");
-const shopFilter = (f: CollectionFilter): CollectionFilter => (f === "jackets" ? "all" : f);
+/** pants and jackets are coming soon: their tabs show but can't be picked */
+const shopFilter = (f: CollectionFilter): CollectionFilter => (f === "jackets" || f === "pants" ? "all" : f);
 
 export default function Collection() {
   const [route, setRoute] = useState(false);
@@ -156,8 +157,8 @@ export default function Collection() {
   const groups = useMemo(
     () =>
       SHOP_CATEGORIES.filter((c) => filter === "all" || filter === c.key)
-        // an empty category only shows as "coming next" for pants
-        .filter((c) => c.key === "pants" || catalogue.some((p) => p.category === c.key))
+        // only categories with pieces on sale (pants are coming soon, so they don't show)
+        .filter((c) => catalogue.some((p) => p.category === c.key))
         .map((c, i) => ({
         ...c,
         index: CATEGORIES.indexOf(c) + 1,
@@ -241,10 +242,23 @@ export default function Collection() {
       <div className="sticky top-16 z-10 border-y border-bone/10 bg-ink/85 backdrop-blur-md md:top-[72px]">
         <div className="flex items-center justify-between gap-6 px-[5vw] md:px-[4vw]">
           <nav aria-label="Categories" className="no-scrollbar -mx-1 flex overflow-x-auto">
-            {(["all", ...SHOP_CATEGORIES.map((c) => c.key)] as CollectionFilter[]).map((f) => {
+            {(["all", ...CATEGORIES.map((c) => c.key)] as CollectionFilter[]).map((f) => {
               const label = f === "all" ? "All" : CATEGORIES.find((c) => c.key === f)!.label;
               const n = counts[f];
               const on = filter === f;
+              // pants and the jacket show in the bar but aren't open yet
+              if (f === "pants" || f === "jackets") {
+                return (
+                  <span
+                    key={f}
+                    aria-disabled="true"
+                    className="flex shrink-0 cursor-default select-none flex-col items-start justify-center px-1 py-2 pr-3.5 text-[13px] leading-tight md:pr-8 md:text-[14px]"
+                  >
+                    <span className="soon-glitter text-[9px] uppercase tracking-[0.14em] md:text-[10px]">Coming soon</span>
+                    <span className="text-bone/30">{label}</span>
+                  </span>
+                );
+              }
               return (
                 <button
                   key={f}

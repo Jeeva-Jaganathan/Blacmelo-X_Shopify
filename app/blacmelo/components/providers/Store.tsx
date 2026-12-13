@@ -220,7 +220,8 @@ export default function StoreProvider({ shop, children }: { shop: ShopData; chil
     [fetcher]
   );
 
-  const pieces = useMemo(() => liveCatalogue(shop), [shop]);
+  // pants are coming soon: hidden everywhere on the site (grid, search, recently viewed, homepage)
+  const pieces = useMemo(() => liveCatalogue(shop).filter((p) => p.category !== "pants"), [shop]);
   const stock = useCallback((pieceId: string, size: string) => stockFor(shop, pieceId, size), [shop]);
 
   const value = useMemo<Store>(
