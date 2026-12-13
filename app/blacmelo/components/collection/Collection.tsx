@@ -254,7 +254,7 @@ export default function Collection() {
                     aria-disabled="true"
                     className="flex shrink-0 cursor-default select-none flex-col items-start justify-center px-1 py-2 pr-3.5 text-[13px] leading-tight md:pr-8 md:text-[14px]"
                   >
-                    <span className="soon-glitter uppercase tracking-[0.06em]">Coming soon</span>
+                    <span className="soon-glitter text-[9px] uppercase tracking-[0.14em] md:text-[10px]">Coming soon</span>
                     <span className="text-bone/30">{label}</span>
                   </span>
                 );
