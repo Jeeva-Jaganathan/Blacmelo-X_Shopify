@@ -268,13 +268,13 @@ export default function Nav() {
                     {it.soon ? (
                       <span
                         aria-disabled="true"
-                        className={`flex w-full cursor-default select-none items-baseline gap-3 py-1.5 transition-[transform,opacity] duration-700 ease-[var(--ease-luxe)] ${
+                        className={`flex w-full cursor-default select-none flex-col items-start py-1.5 transition-[transform,opacity] duration-700 ease-[var(--ease-luxe)] ${
                           open ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
                         }`}
                         style={{ transitionDelay: open ? `${180 + i * 60}ms` : "0ms" }}
                       >
+                        <span className="soon-glitter piece-name text-[clamp(1.9rem,3vw,3rem)] leading-[1.15]">{it.note}</span>
                         <span className="piece-name text-[clamp(1.9rem,3vw,3rem)] leading-[1.15] text-wine-dark/35">{it.label}</span>
-                        <sup className="soon-glitter text-[11px] uppercase tracking-[0.12em]">{it.note}</sup>
                       </span>
                     ) : (
                     <button

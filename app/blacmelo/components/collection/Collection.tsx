@@ -157,8 +157,8 @@ export default function Collection() {
   const groups = useMemo(
     () =>
       SHOP_CATEGORIES.filter((c) => filter === "all" || filter === c.key)
-        // an empty category only shows as "coming next" for pants
-        .filter((c) => c.key === "pants" || catalogue.some((p) => p.category === c.key))
+        // only categories with pieces on sale (pants are coming soon, so they don't show)
+        .filter((c) => catalogue.some((p) => p.category === c.key))
         .map((c, i) => ({
         ...c,
         index: CATEGORIES.indexOf(c) + 1,
@@ -252,10 +252,10 @@ export default function Collection() {
                   <span
                     key={f}
                     aria-disabled="true"
-                    className="flex shrink-0 cursor-default select-none items-center gap-2 px-1 py-4 pr-3.5 text-[13px] text-bone/30 md:pr-8 md:text-[14px]"
+                    className="flex shrink-0 cursor-default select-none flex-col items-start justify-center px-1 py-2 pr-3.5 text-[13px] leading-tight md:pr-8 md:text-[14px]"
                   >
-                    {label}
-                    <sup className="soon-glitter text-[10px] md:text-[11px] uppercase tracking-[0.12em]">Coming soon</sup>
+                    <span className="soon-glitter uppercase tracking-[0.06em]">Coming soon</span>
+                    <span className="text-bone/30">{label}</span>
                   </span>
                 );
               }
