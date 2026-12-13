@@ -255,7 +255,7 @@ export default function Collection() {
                     className="flex shrink-0 cursor-default select-none items-center gap-2 px-1 py-4 pr-3.5 text-[13px] text-bone/30 md:pr-8 md:text-[14px]"
                   >
                     {label}
-                    <sup className="soon-glitter text-[9px] uppercase tracking-[0.12em]">Coming soon</sup>
+                    <sup className="soon-glitter text-[10px] md:text-[11px] uppercase tracking-[0.12em]">Coming soon</sup>
                   </span>
                 );
               }

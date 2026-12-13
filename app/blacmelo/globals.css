@@ -105,32 +105,26 @@ html[data-no-grain] .grain {
   display: none;
 }
 
-/* small red "Coming soon" with a moving sparkle */
+/* small red "Coming soon": solid bold red that glints, with a twinkling sparkle */
 .soon-glitter {
   position: relative;
-  color: #e0262b;
-  background: linear-gradient(100deg, #b3121a 0%, #ff3b3f 30%, #ffd1d1 45%, #ff3b3f 60%, #b3121a 100%);
-  background-size: 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: 0 0 6px rgba(255, 40, 50, 0.35);
-  animation: soon-shine 2.4s linear infinite;
+  color: #e0161f;
+  font-weight: 700;
   white-space: nowrap;
+  animation: soon-glint 2.2s ease-in-out infinite;
 }
 .soon-glitter::after {
   content: "✦";
   position: absolute;
-  top: -0.6em;
-  right: -0.9em;
-  font-size: 0.8em;
-  color: #ff5a5f;
-  -webkit-text-fill-color: #ff5a5f;
+  top: -0.7em;
+  right: -1em;
+  font-size: 0.85em;
+  color: #ff3b42;
   animation: soon-twinkle 1.6s ease-in-out infinite;
 }
-@keyframes soon-shine {
-  from { background-position: 100% 0; }
-  to { background-position: -150% 0; }
+@keyframes soon-glint {
+  0%, 100% { color: #e0161f; text-shadow: none; }
+  50% { color: #ff4048; text-shadow: 0 0 4px rgba(255, 64, 72, 0.55); }
 }
 @keyframes soon-twinkle {
   0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }

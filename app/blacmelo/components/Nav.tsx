@@ -274,7 +274,7 @@ export default function Nav() {
                         style={{ transitionDelay: open ? `${180 + i * 60}ms` : "0ms" }}
                       >
                         <span className="piece-name text-[clamp(1.9rem,3vw,3rem)] leading-[1.15] text-wine-dark/35">{it.label}</span>
-                        <sup className="soon-glitter text-[10px] uppercase tracking-[0.12em]">{it.note}</sup>
+                        <sup className="soon-glitter text-[11px] uppercase tracking-[0.12em]">{it.note}</sup>
                       </span>
                     ) : (
                     <button
