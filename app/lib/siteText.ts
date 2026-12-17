@@ -6,7 +6,13 @@
 import {useRouteLoaderData} from 'react-router';
 
 export const SITE_TEXT_DEFAULTS = {
-  ticker: 'Launch offer for first 48 hours - 15% off',
+  ticker: [
+    'The missing piece of luxury',
+    'Drop 01 - Winter Arc, out now',
+    'Heavyweight cotton, cut oversized',
+    'Made in limited numbers',
+    'Free shipping across India',
+  ].join('\n'),
   tees_eyebrow: 'Drop 01 - Winter Arc',
   tees_heading: 'The Tees',
   hoodies_eyebrow: 'Drop 01 - Winter Arc',
@@ -16,7 +22,8 @@ export const SITE_TEXT_DEFAULTS = {
   collection_hoodies: 'The Hoodies',
   collection_pants: 'The Pants',
   collection_jackets: 'The Jackets',
-  price_label: 'Launch offer price',
+  // empty = no line under the price
+  price_label: '',
 };
 
 export type SiteText = typeof SITE_TEXT_DEFAULTS;
