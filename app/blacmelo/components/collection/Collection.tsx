@@ -618,9 +618,9 @@ function ProductPage({ piece, onClose, onOpen }: { piece: Piece; onClose: () => 
             </p>
             {soldOut ? (
               <p className="mt-1 text-[12px] text-bone/45">Sold out</p>
-            ) : (
+            ) : priceLabel ? (
               <p className="mt-1 text-[13px] font-bold uppercase tracking-[0.08em] text-[#ff3b30]">{priceLabel}</p>
-            )}
+            ) : null}
 
             <Description key={piece.id} text={piece.description} />
             {(piece.colour || piece.details.length > 0) && (
