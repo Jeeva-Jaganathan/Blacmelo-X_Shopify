@@ -386,7 +386,7 @@ function Inside({ pants }: { pants: Piece[] }) {
             </div>
           )}
           <div className="flex items-baseline justify-between gap-4 md:block">
-            <button type="button" onClick={() => openProduct(piece.id)} className="piece-name text-left text-[7vw] hover:underline md:text-[clamp(1.6rem,2.4vw,2.7rem)]">
+            <button type="button" onClick={() => openProduct(piece.id)} className="piece-name text-left text-[5.8vw] hover:underline md:text-[clamp(1.6rem,2.4vw,2.7rem)]">
               {piece.name}
             </button>
             <p className="shrink-0 text-[13px] tabular-nums md:mt-3 md:text-[14px]">
