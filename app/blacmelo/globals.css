@@ -193,3 +193,25 @@ html[data-no-grain] .grain {
 @media (prefers-reduced-motion: reduce) {
   .bm-run { animation: none; }
 }
+
+/* the new drop's zip: black denim, a fine diagonal twill */
+.bm-denim {
+  background-color: #101012;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(234, 231, 226, 0.055) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 4px);
+}
+/* the pull swings a little, so it asks to be pulled */
+.bm-zip-tab {
+  transform-origin: 48px 20px;
+  animation: bm-zip-swing 3.6s ease-in-out infinite;
+}
+button:active > svg > .bm-zip-tab {
+  animation-play-state: paused;
+}
+@keyframes bm-zip-swing {
+  0%, 55%, 100% { transform: rotate(0deg); }
+  65% { transform: rotate(9deg); }
+  75% { transform: rotate(-6deg); }
+  85% { transform: rotate(3deg); }
+}

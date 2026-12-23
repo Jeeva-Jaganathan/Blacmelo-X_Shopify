@@ -5,6 +5,7 @@ import SmoothScroll from "~/blacmelo/components/providers/SmoothScroll";
 import StoreProvider from "~/blacmelo/components/providers/Store";
 import Nav from "~/blacmelo/components/Nav";
 import Hero from "~/blacmelo/components/sections/Hero";
+import PantsDrop from "~/blacmelo/components/sections/PantsDrop";
 import Drop from "~/blacmelo/components/sections/Drop";
 import Hoodies from "~/blacmelo/components/sections/Hoodies";
 import Rail from "~/blacmelo/components/sections/Rail";
@@ -66,6 +67,7 @@ export default function Home() {
           <Nav />
           <main id="main">
             <Hero />
+            <PantsDrop />
             <Drop eyebrow={text.tees_eyebrow} title={text.tees_heading} handles={picks.drop} />
             <Hoodies />
             <Drop id="hoodie-drop" eyebrow={text.hoodies_eyebrow} title={text.hoodies_heading} tiles={HOODIE_TILES} handles={picks.hoodies} filter="hoodies" />
