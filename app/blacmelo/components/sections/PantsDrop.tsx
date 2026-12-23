@@ -344,7 +344,7 @@ function Inside({ pants }: { pants: Piece[] }) {
                 aria-label={s.alt ?? `Photo ${i + 1}`}
                 aria-pressed={i === showing}
                 className={`relative block h-[60px] w-[45px] overflow-hidden outline-offset-2 transition-opacity duration-300 md:h-[76px] md:w-[57px] ${
-                  i === showing ? "opacity-100 outline outline-1 outline-bone" : "opacity-60 hover:opacity-100"
+                  i === showing ? "outline outline-1 outline-bone" : "hover:opacity-80"
                 }`}
               >
                 <img src={s.src} srcSet={s.srcSet} sizes="57px" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
