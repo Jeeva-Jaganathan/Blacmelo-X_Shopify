@@ -6,7 +6,6 @@ import { createIntro3D } from "../intro/intro3d";
 import { LETTER_PATHS, WORD_VIEWBOX } from "../art/wordmark-paths";
 import { useSmooth } from "../providers/SmoothScroll";
 import { openCollection } from "../collection/route";
-import { PantsDropCue } from "./PantsDrop";
 import { PLACEMENTS, cdnSrcSet, cdnUrl, useBanner } from "~/lib/banners";
 
 if (typeof window !== "undefined") gsap.registerPlugin(useGSAP);
@@ -236,8 +235,6 @@ export default function Hero() {
           {banner?.buttonLabel ?? "Shop now"}
         </a>
       </div>
-
-      <PantsDropCue />
     </section>
   );
 }
