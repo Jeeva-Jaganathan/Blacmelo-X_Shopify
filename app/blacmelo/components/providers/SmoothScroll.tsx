@@ -50,7 +50,7 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       },
       jump(top) {
         const l = lenis.current;
-        if (l) l.scrollTo(top, { immediate: true });
+        if (l) l.scrollTo(top, { immediate: true, force: true });
         else window.scrollTo({ top });
       },
       stop() {

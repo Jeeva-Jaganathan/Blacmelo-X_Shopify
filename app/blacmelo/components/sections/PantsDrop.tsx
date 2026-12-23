@@ -14,6 +14,25 @@ if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const SECTION_ID = "pants-drop";
 
+/** Each visitor unzips it once; from then on this browser shows the section open. */
+const UNZIPPED_KEY = "bm:pants-unzipped";
+let unzipped = false; // for this visit, when the browser won't store it
+const wasUnzipped = () => {
+  try {
+    return unzipped || localStorage.getItem(UNZIPPED_KEY) === "1";
+  } catch {
+    return unzipped;
+  }
+};
+const rememberUnzipped = () => {
+  unzipped = true;
+  try {
+    localStorage.setItem(UNZIPPED_KEY, "1");
+  } catch {
+    // storage blocked: it stays open until they leave
+  }
+};
+
 /** The pants on sale in Shopify that have photos; pieces with stock first. */
 function usePants(): Piece[] {
   const { pieces } = useStore();
@@ -101,7 +120,7 @@ function drawZip(ctx: CanvasRenderingContext2D, p: number, w: number, h: number)
 /**
  * The new drop: the pants, behind a zip. Scrolling runs the zip down, and so does dragging the pull
  * (which scrolls the page), so the two never disagree. Behind it: the jeans, their close-ups, and
- * sizes that go straight into the bag. Without JavaScript or with reduced motion it is simply open.
+ * sizes that go straight into the bag. It opens once per visitor and never closes again. Without JavaScript or with reduced motion it is simply open.
  * Everything shown comes from Shopify; with no pants on sale the section isn't there.
  */
 export default function PantsDrop() {
@@ -121,6 +140,7 @@ function Stage({ pants }: { pants: Piece[] }) {
     () => {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
+        if (wasUnzipped()) return;
         const q = gsap.utils.selector(root);
         const sides = q("[data-zip-side]") as HTMLElement[];
         const words = q("[data-zip-word]") as HTMLElement[];
@@ -145,7 +165,29 @@ function Stage({ pants }: { pants: Piece[] }) {
           pull.style.transform = `translate(-50%, ${pullY(p, h)}px)`;
           drawZip(ctx, p, w, h);
         };
-        const progress = (st: ScrollTrigger) => Math.min(1, st.progress / OPEN_BY);
+        let open = false;
+        const progress = (st: ScrollTrigger) => {
+          const p = Math.min(1, st.progress / OPEN_BY);
+          if (p >= 1 && !open) {
+            // open for good: scrolling back up no longer zips it
+            open = true;
+            rememberUnzipped();
+            ScrollTrigger.addEventListener("scrollEnd", settle);
+          }
+          return open ? 1 : p;
+        };
+        // once the page rests, drop the extra scroll the zip needed, without anything moving on screen
+        const settle = () => {
+          ScrollTrigger.removeEventListener("scrollEnd", settle);
+          const y = window.scrollY;
+          const spare = root.current!.offsetHeight - stage.current!.offsetHeight;
+          const past = gsap.utils.clamp(0, spare, y - st.start);
+          trigger.current = null;
+          st.kill();
+          delete root.current!.dataset.zip;
+          jump(y - past);
+          ScrollTrigger.refresh();
+        };
         const size = () => {
           w = stage.current!.clientWidth;
           h = stage.current!.clientHeight;
@@ -170,6 +212,7 @@ function Stage({ pants }: { pants: Piece[] }) {
         trigger.current = st;
         draw(progress(st));
         return () => {
+          ScrollTrigger.removeEventListener("scrollEnd", settle);
           trigger.current = null;
           delete root.current?.dataset.zip;
           inside.inert = false;
