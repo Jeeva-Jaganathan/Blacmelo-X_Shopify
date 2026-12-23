@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import ClothingRailHero, { type RailGarment } from "~/blacmelo/components/ui/product-rail-gallery";
 import { openSignature, type Box } from "../collection/route";
+import { useNoGrain } from "./useNoGrain";
 
 const JACKET: RailGarment[] = [
   {
@@ -43,22 +44,7 @@ export default function Rail() {
   };
   // the film grain lifts while the jacket is on screen, so its photo shows clean
   const section = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = section.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e?.isIntersecting) document.documentElement.dataset.noGrain = "";
-        else delete document.documentElement.dataset.noGrain;
-      },
-      { rootMargin: "-25% 0px -25% 0px" }
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      delete document.documentElement.dataset.noGrain;
-    };
-  }, []);
+  useNoGrain(section);
   const [railMax, setRailMax] = useState(480);
   useEffect(() => {
     const fit = () => setRailMax(Math.round(Math.max(300, Math.min(580, window.innerHeight * 0.62))));

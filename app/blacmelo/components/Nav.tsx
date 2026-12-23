@@ -17,7 +17,7 @@ const menuItems = (pieces: Piece[]): Item[] => {
   return [
     { label: "T-shirts", note: note("tees"), go: "tees" },
     { label: "Hoodies", note: note("hoodies"), go: "hoodies" },
-    { label: "Pants", note: "Coming soon", go: "pants", soon: true },
+    { label: "Pants", note: note("pants"), go: "pants" },
     { label: "Jackets", note: "Coming soon", go: "jacket", soon: true },
   ];
 };

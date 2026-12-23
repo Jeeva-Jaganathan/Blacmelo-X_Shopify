@@ -34,8 +34,8 @@ function titleFor(t: SiteText, f: CollectionFilter) {
 
 /** The jacket is coming soon: it keeps its own room (the band and its page) but isn't sold from the grid. */
 const SHOP_CATEGORIES = CATEGORIES.filter((c) => c.key !== "jackets");
-/** pants and jackets are coming soon: their tabs show but can't be picked */
-const shopFilter = (f: CollectionFilter): CollectionFilter => (f === "jackets" || f === "pants" ? "all" : f);
+/** the jacket is coming soon: its tab shows but can't be picked */
+const shopFilter = (f: CollectionFilter): CollectionFilter => (f === "jackets" ? "all" : f);
 
 export default function Collection() {
   const [route, setRoute] = useState(false);
@@ -157,8 +157,8 @@ export default function Collection() {
   const groups = useMemo(
     () =>
       SHOP_CATEGORIES.filter((c) => filter === "all" || filter === c.key)
-        // only categories with pieces on sale (pants are coming soon, so they don't show)
-        .filter((c) => catalogue.some((p) => p.category === c.key))
+        // an empty category only shows as "coming next" for pants
+        .filter((c) => c.key === "pants" || catalogue.some((p) => p.category === c.key))
         .map((c, i) => ({
         ...c,
         index: CATEGORIES.indexOf(c) + 1,
@@ -246,8 +246,8 @@ export default function Collection() {
               const label = f === "all" ? "All" : CATEGORIES.find((c) => c.key === f)!.label;
               const n = counts[f];
               const on = filter === f;
-              // pants and the jacket show in the bar but aren't open yet
-              if (f === "pants" || f === "jackets") {
+              // the jacket shows in the bar but isn't open yet
+              if (f === "jackets") {
                 return (
                   <span
                     key={f}

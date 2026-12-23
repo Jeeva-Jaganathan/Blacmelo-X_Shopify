@@ -8,11 +8,13 @@ if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger);
 
 type Smooth = {
   scrollTo: (target: string | number) => void;
+  /** go to a page position at once, for things dragged by hand */
+  jump: (top: number) => void;
   stop: () => void;
   start: () => void;
 };
 
-const SmoothCtx = createContext<Smooth>({ scrollTo: () => {}, stop: () => {}, start: () => {} });
+const SmoothCtx = createContext<Smooth>({ scrollTo: () => {}, jump: () => {}, stop: () => {}, start: () => {} });
 export const useSmooth = () => useContext(SmoothCtx);
 
 export default function SmoothScroll({ children }: { children: React.ReactNode }) {
@@ -45,6 +47,11 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
         }
         if (typeof target === "number") window.scrollTo({ top: target });
         else document.querySelector(target)?.scrollIntoView();
+      },
+      jump(top) {
+        const l = lenis.current;
+        if (l) l.scrollTo(top, { immediate: true, force: true });
+        else window.scrollTo({ top });
       },
       stop() {
         stopped.current = true;
